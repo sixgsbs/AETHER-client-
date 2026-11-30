@@ -25,6 +25,7 @@ public final class AetherClient implements ClientModInitializer {
     private static KeyBinding zoomKey;
     private static boolean zooming;
     private static int previousFov = 70;
+    private static boolean restoredTemporaryOptions;
     private static Double previousGamma;
     private static final Set<UUID> BOUNCING_ITEMS = new HashSet<>();
     private static int presenceTicks;
@@ -51,7 +52,19 @@ public final class AetherClient implements ClientModInitializer {
                 else if (client.currentScreen == null) client.setScreen(new AetherScreen());
             }
 
-            if (client.player == null || client.options == null) {
+            if (client.options == null) return;
+            if (!restoredTemporaryOptions) {
+                if (AetherConfig.getBoolean("fullbright.restoreOnStart", false)) {
+                    client.options.getGamma().setValue(AetherConfig.getDouble("fullbright.previousGamma", 1.0));
+                    AetherConfig.setBoolean("fullbright.restoreOnStart", false);
+                }
+                if (AetherConfig.getBoolean("zoom.restoreOnStart", false)) {
+                    client.options.getFov().setValue(AetherConfig.getInt("zoom.previousFov", 70));
+                    AetherConfig.setBoolean("zoom.restoreOnStart", false);
+                }
+                restoredTemporaryOptions = true;
+            }
+            if (client.player == null) {
                 restoreZoom(client);
                 return;
             }
@@ -75,8 +88,14 @@ public final class AetherClient implements ClientModInitializer {
 
             boolean fullbrightEnabled = ModuleManager.isEnabled("fullbright");
             if (fullbrightEnabled) {
-                if (previousGamma == null) previousGamma = client.options.getGamma().getValue();
-                client.options.getGamma().setValue(16.0);
+                if (previousGamma == null) {
+                    previousGamma = client.options.getGamma().getValue();
+                    AetherConfig.setDouble("fullbright.previousGamma", previousGamma);
+                    AetherConfig.setBoolean("fullbright.restoreOnStart", true);
+                }
+                if (Double.compare(client.options.getGamma().getValue(), 16.0) != 0) {
+                    client.options.getGamma().setValue(16.0);
+                }
             } else {
                 restoreGamma(client);
             }
@@ -92,9 +111,13 @@ public final class AetherClient implements ClientModInitializer {
             if (zoomActive) {
                 if (!zooming) {
                     previousFov = client.options.getFov().getValue();
+                    AetherConfig.setInt("zoom.previousFov", previousFov);
+                    AetherConfig.setBoolean("zoom.restoreOnStart", true);
                     zooming = true;
                 }
-                client.options.getFov().setValue(Math.min(previousFov, 30));
+                if (client.options.getFov().getValue() != Math.min(previousFov, 30)) {
+                    client.options.getFov().setValue(Math.min(previousFov, 30));
+                }
             } else {
                 restoreZoom(client);
             }
@@ -104,6 +127,7 @@ public final class AetherClient implements ClientModInitializer {
     private static void restoreZoom(net.minecraft.client.MinecraftClient client) {
         if (zooming && client.options != null) {
             client.options.getFov().setValue(previousFov);
+            AetherConfig.setBoolean("zoom.restoreOnStart", false);
             zooming = false;
         }
         restoreGamma(client);
@@ -112,6 +136,7 @@ public final class AetherClient implements ClientModInitializer {
     private static void restoreGamma(net.minecraft.client.MinecraftClient client) {
         if (previousGamma != null && client.options != null) {
             client.options.getGamma().setValue(previousGamma);
+            AetherConfig.setBoolean("fullbright.restoreOnStart", false);
             previousGamma = null;
         }
     }
