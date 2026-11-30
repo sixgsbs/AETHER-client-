@@ -40,6 +40,9 @@ All endpoints except health, register and login require `Authorization: Bearer <
 - `POST /api/messages`: `{"to":"friend","message":"hello"}`
 - `GET /api/waypoints`
 - `POST /api/waypoints`: `{"label":"Base","dimension":"minecraft:overworld","x":0,"y":64,"z":0}`
+- `POST /api/waypoints/share`: `{"id":"waypoint-id","to":"acceptedFriend"}` (only the owner can share, and only with accepted friends)
+
+`GET /api/waypoints` returns waypoints owned by the account and waypoints shared with that account.
 - `DELETE /api/waypoints/{id}`
 
 Presence expires after 90 seconds without a heartbeat. Server names are returned only when the friend has opted into visibility.
