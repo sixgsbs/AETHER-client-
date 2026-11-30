@@ -650,6 +650,7 @@ public final class AetherScreen extends Screen {
                                     MinecraftClient.getInstance().execute(() -> {
                                         if (error != null) notice = "Local entry removed; online removal failed: " + rootMessage(error);
                                         refreshOnlineFriends();
+                                        refreshOnlineWaypoints();
                                     }));
                         }
                         return true;
