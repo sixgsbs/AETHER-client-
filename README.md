@@ -18,30 +18,40 @@ Aether is an independent Minecraft Java client project. It is separate from Nova
 | Fabric Loom | 1.13.6 |
 | Gradle | 8.14.3 |
 
-## Included in this build
+## Current functionality
 
 - Independent Fabric client entrypoint and Right Shift GUI keybind.
 - Dark GUI with Overview, Modules, HUD Editor, Friends, Waypoints and Settings pages.
-- Responsive category tabs and module cards.
-- Locally persisted module preference toggles (the listed gameplay modules are not yet implemented).
-- Locally persisted violet/aqua accent selection.
-- Local friends list with Minecraft username validation, duplicate prevention, add/remove, and a 256-entry limit.
-- Local waypoint list with name validation, duplicate prevention, add/remove, and a 256-entry limit.
-- Atomic local-data file replacement where the filesystem supports it.
+- Locally persisted module preferences and accent selection.
+- **Toggle Sprint:** holds the vanilla sprint key while moving forward, when not sneaking or using an item.
+- **Zoom:** hold C while the module is enabled to temporarily reduce FOV to 30 degrees; the previous FOV is restored on release.
+- **Live HUD:** enabled Coordinates, FPS Counter, Keystrokes and Armor Status modules render in-game.
+- Local friends list and local waypoint list with validation, duplicate prevention and remove actions.
 - Draggable HUD preview widgets with saved editor positions.
-- Local waypoint capture at the player's current block coordinates.
-- GitHub Actions build workflow.
+- GitHub Actions build and CI workflows.
 
-## Important feature status
+## Feature status — read before using
 
-This is still a foundation release, not a finished all-features Minecraft client.
+The Modules page lists both implemented and planned features. A switch for a planned feature only saves its preference; it does not make that feature work.
 
-- **Module cards:** currently save preferences only. The gameplay effects for Toggle Sprint, Fullbright, Zoom, Keystrokes, Armor Status, Coordinates, FPS Counter and Item Physics are not implemented yet. Enabling a card does not activate those effects.
-- **HUD Editor:** draggable preview only. It is not yet a live in-game HUD overlay.
-- **Friends:** entries are stored on this device only. There are no cross-player friend requests, online presence, or delivered private messages.
-- **Waypoints:** saved coordinates are local to this Minecraft installation. There is no cross-player sharing or cloud sync.
+| Feature | Status |
+|---|---|
+| Toggle Sprint | Implemented (client-side vanilla sprint input) |
+| Zoom | Implemented (hold C; module must be enabled) |
+| Coordinates HUD | Implemented |
+| FPS Counter HUD | Implemented |
+| Keystrokes HUD | Implemented |
+| Armor Status HUD | Implemented |
+| Fullbright | Not implemented yet; a proper fullbright renderer hook is still needed |
+| Item Physics | Not implemented yet; custom dropped-item rendering/physics is still needed |
+| HUD Editor live layout | Preview only; not yet connected to live HUD positions |
+| Local friends | Implemented locally on this device only |
+| Online friends, requests and presence | Not implemented; requires a deployed authenticated service |
+| Private friend-to-friend chat | Not implemented; requires a deployed authenticated messaging service |
+| See which server a friend plays on | Not implemented; requires friend presence and server privacy controls |
+| Shared waypoints | Not implemented; local waypoints are not synchronized |
 
-Online social features require an authenticated Aether service, a secure backend, and a network protocol. They are not simulated by this client.
+Online social features are not simulated. A real release of those features requires an authenticated backend, account linking, authorization rules, secure message delivery, deployment, and privacy controls. No backend host or account credentials are configured in this repository.
 
 ## Build
 
@@ -68,11 +78,12 @@ The repository includes automated workflows under `.github/workflows/`:
 - `security.yml` — runs CodeQL Java/Kotlin analysis and reviews dependency changes on pull requests.
 - `release.yml` — builds and tests when a `v*` tag is pushed, then publishes the distributable JAR as a GitHub Release.
 
-A successful workflow run is required before treating a build or release as verified. The release workflow publishes only after the Gradle test and build steps pass.
+A successful workflow run is required before treating a build or release as verified.
 
 ## Controls
 
 - **Right Shift** — open or close the Aether GUI
+- **C** — hold to zoom while Zoom is enabled
 - **Escape** — close the GUI
 
 ## Local files
@@ -85,6 +96,7 @@ A successful workflow run is required before treating a build or release as veri
 ```text
 src/main/java/dev/aether/client/
   AetherClient.java
+  AetherHud.java
   AetherScreen.java
   config/AetherConfig.java
   data/AetherDataStore.java
