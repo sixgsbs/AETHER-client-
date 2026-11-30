@@ -59,6 +59,17 @@ To launch a development client locally:
 gradle runClient
 ```
 
+## GitHub Actions
+
+The repository includes automated workflows under `.github/workflows/`:
+
+- `build.yml` — builds the Fabric client on pushes and pull requests and uploads the JAR artifact.
+- `ci.yml` — runs `clean test build` with Java 21 and Gradle 8.14.3, verifies that JAR output exists, and uploads build artifacts.
+- `security.yml` — runs CodeQL Java/Kotlin analysis and reviews dependency changes on pull requests.
+- `release.yml` — builds and tests when a `v*` tag is pushed, then publishes the distributable JAR as a GitHub Release.
+
+A successful workflow run is required before treating a build or release as verified. The release workflow publishes only after the Gradle test and build steps pass.
+
 ## Controls
 
 - **Right Shift** — open or close the Aether GUI
