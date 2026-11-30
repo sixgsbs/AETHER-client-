@@ -35,9 +35,11 @@ public final class AetherSocialClient {
                 || uri.getHost() == null || uri.getUserInfo() != null) {
             throw new IllegalArgumentException("Use a valid http:// or https:// server URL");
         }
-        baseUrl = normalized;
-        token = null;
-        username = null;
+        if (!normalized.equals(baseUrl)) {
+            baseUrl = normalized;
+            token = null;
+            username = null;
+        }
     }
 
     public static String getBaseUrl() { return baseUrl; }
