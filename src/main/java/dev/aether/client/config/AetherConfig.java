@@ -59,6 +59,15 @@ public final class AetherConfig {
         save();
     }
 
+    public static boolean getBoolean(String key, boolean fallback) {
+        return Boolean.parseBoolean(VALUES.getProperty(key, Boolean.toString(fallback)));
+    }
+
+    public static void setBoolean(String key, boolean value) {
+        VALUES.setProperty(key, Boolean.toString(value));
+        save();
+    }
+
     public static boolean getModuleEnabled(String moduleId) {
         return Boolean.parseBoolean(VALUES.getProperty("module." + moduleId, "false"));
     }
