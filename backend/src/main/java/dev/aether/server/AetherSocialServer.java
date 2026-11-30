@@ -60,6 +60,7 @@ public final class AetherSocialServer {
             s.executeUpdate("CREATE TABLE IF NOT EXISTS messages (id INTEGER PRIMARY KEY AUTOINCREMENT, sender TEXT NOT NULL COLLATE NOCASE, recipient TEXT NOT NULL COLLATE NOCASE, body TEXT NOT NULL, created_at INTEGER NOT NULL, FOREIGN KEY(sender) REFERENCES users(username), FOREIGN KEY(recipient) REFERENCES users(username))");
             s.executeUpdate("CREATE INDEX IF NOT EXISTS messages_pair ON messages(sender, recipient, id)");
             s.executeUpdate("CREATE TABLE IF NOT EXISTS waypoints (id TEXT PRIMARY KEY, owner TEXT NOT NULL COLLATE NOCASE, label TEXT NOT NULL, dimension TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, z INTEGER NOT NULL, created_at INTEGER NOT NULL, FOREIGN KEY(owner) REFERENCES users(username))");
+            s.executeUpdate("CREATE TABLE IF NOT EXISTS waypoint_shares (waypoint_id TEXT NOT NULL, recipient TEXT NOT NULL COLLATE NOCASE, created_at INTEGER NOT NULL, PRIMARY KEY(waypoint_id, recipient), FOREIGN KEY(waypoint_id) REFERENCES waypoints(id) ON DELETE CASCADE, FOREIGN KEY(recipient) REFERENCES users(username))");
         }
     }
 
@@ -83,6 +84,7 @@ public final class AetherSocialServer {
             if (method.equals("POST") && path.equals("/messages")) { sendMessage(ex, user, body); return; }
             if (method.equals("GET") && path.equals("/waypoints")) { listWaypoints(ex, user); return; }
             if (method.equals("POST") && path.equals("/waypoints")) { addWaypoint(ex, user, body); return; }
+            if (method.equals("POST") && path.equals("/waypoints/share")) { shareWaypoint(ex, user, body); return; }
             if (method.equals("DELETE") && path.startsWith("/waypoints/")) { deleteWaypoint(ex, user, path.substring(11)); return; }
             send(ex, 404, error("Endpoint not found"));
         } catch (IllegalArgumentException e) {
@@ -167,7 +169,7 @@ public final class AetherSocialServer {
     private static void listFriends(HttpExchange ex, String user) throws SQLException, IOException {
         JsonObject out = obj("username", user);
         var arr = new com.google.gson.JsonArray();
-        String sql = "SELECT u.username, f.status, p.server_name, p.visible, p.last_seen FROM friendships f JOIN users u ON u.username=CASE WHEN f.requester=? THEN f.addressee ELSE f.requester END LEFT JOIN presence p ON p.username=u.username WHERE f.requester=? OR f.addressee=? ORDER BY u.username";
+        String sql = "SELECT u.username, f.status, p.server_name, p.visible, p.last_seen, f.requester, f.addressee FROM friendships f JOIN users u ON u.username=CASE WHEN f.requester=? THEN f.addressee ELSE f.requester END LEFT JOIN presence p ON p.username=u.username WHERE f.requester=? OR f.addressee=? ORDER BY u.username";
         try (PreparedStatement p = db.prepareStatement(sql)) {
             p.setString(1,user); p.setString(2,user); p.setString(3,user);
             try (ResultSet r=p.executeQuery()) {
@@ -176,7 +178,9 @@ public final class AetherSocialServer {
                     long seen=r.getLong(5); boolean online=seen>0 && Instant.now().getEpochSecond()-seen<90;
                     friend.addProperty("online",online);
                     friend.addProperty("server",online && r.getInt(4)==1 ? r.getString(3) : "");
-                    friend.addProperty("lastSeen",seen); arr.add(friend);
+                    friend.addProperty("lastSeen",seen);
+                    friend.addProperty("direction", r.getString(7).equalsIgnoreCase(user) ? "OUTGOING" : "INCOMING");
+                    arr.add(friend);
                 }
             }
         }
@@ -246,10 +250,28 @@ public final class AetherSocialServer {
 
     private static void listWaypoints(HttpExchange ex,String user) throws SQLException,IOException {
         var arr=new com.google.gson.JsonArray();
-        try(PreparedStatement p=db.prepareStatement("SELECT id,label,dimension,x,y,z,created_at FROM waypoints WHERE owner=? ORDER BY created_at DESC")) {
-            p.setString(1,user);try(ResultSet r=p.executeQuery()){while(r.next()){JsonObject w=new JsonObject();w.addProperty("id",r.getString(1));w.addProperty("label",r.getString(2));w.addProperty("dimension",r.getString(3));w.addProperty("x",r.getInt(4));w.addProperty("y",r.getInt(5));w.addProperty("z",r.getInt(6));w.addProperty("createdAt",r.getLong(7));arr.add(w);}}
+        String sql = "SELECT w.id,w.owner,w.label,w.dimension,w.x,w.y,w.z,w.created_at FROM waypoints w WHERE w.owner=? OR EXISTS (SELECT 1 FROM waypoint_shares s WHERE s.waypoint_id=w.id AND s.recipient=?) ORDER BY w.created_at DESC";
+        try(PreparedStatement p=db.prepareStatement(sql)) {
+            p.setString(1,user); p.setString(2,user);
+            try(ResultSet r=p.executeQuery()){while(r.next()){JsonObject w=new JsonObject();w.addProperty("id",r.getString(1));w.addProperty("owner",r.getString(2));w.addProperty("label",r.getString(3));w.addProperty("dimension",r.getString(4));w.addProperty("x",r.getInt(5));w.addProperty("y",r.getInt(6));w.addProperty("z",r.getInt(7));w.addProperty("createdAt",r.getLong(8));w.addProperty("shared",!r.getString(2).equalsIgnoreCase(user));arr.add(w);}}
         }
         JsonObject out=new JsonObject();out.add("waypoints",arr);send(ex,200,out);
+    }
+
+
+    private static void shareWaypoint(HttpExchange ex,String user,JsonObject b) throws SQLException,IOException {
+        String id=required(b,"id"), recipient=required(b,"to").trim();
+        if(!areFriends(user,recipient)){send(ex,403,error("Waypoints can only be shared with accepted friends"));return;}
+        try(PreparedStatement check=db.prepareStatement("SELECT 1 FROM waypoints WHERE id=? AND owner=?")) {
+            check.setString(1,id);check.setString(2,user);
+            try(ResultSet r=check.executeQuery()){if(!r.next()){send(ex,404,error("Waypoint not found or not owned by you"));return;}}
+        }
+        try(PreparedStatement p=db.prepareStatement("INSERT INTO waypoint_shares(waypoint_id,recipient,created_at) VALUES(?,?,?)")) {
+            p.setString(1,id);p.setString(2,recipient);p.setLong(3,Instant.now().getEpochSecond());p.executeUpdate();
+        } catch(SQLException duplicate) {
+            send(ex,409,error("Waypoint is already shared with this friend"));return;
+        }
+        send(ex,200,obj("ok",true));
     }
 
     private static void deleteWaypoint(HttpExchange ex,String user,String id) throws SQLException,IOException {
