@@ -650,9 +650,23 @@ public final class AetherScreen extends Screen {
     @Override
     public boolean charTyped(CharInput inputEvent) {
         int cp = inputEvent.codepoint();
-        if ((page.equals("Friends") || page.equals("Waypoints")) && inputEvent.isValidChar()
-                && !Character.isISOControl(cp) && input.codePointCount(0, input.length()) < 32) {
-            input += new String(Character.toChars(cp));
+        if (!inputEvent.isValidChar() || Character.isISOControl(cp)) return super.charTyped(inputEvent);
+        String value = new String(Character.toChars(cp));
+        if (page.equals("Account")) {
+            if (accountFocus.equals("endpoint") && socialEndpoint.length() < 256) socialEndpoint += value;
+            else if (accountFocus.equals("username") && socialUsername.length() < 16) socialUsername += value;
+            else if (accountFocus.equals("password") && socialPassword.length() < 128) socialPassword += value;
+            else return super.charTyped(inputEvent);
+            return true;
+        }
+        if (page.equals("Chat")) {
+            if (chatFocus.equals("target") && chatTarget.length() < 16) chatTarget += value;
+            else if (chatFocus.equals("message") && chatMessage.length() < 2000) chatMessage += value;
+            else return super.charTyped(inputEvent);
+            return true;
+        }
+        if ((page.equals("Friends") || page.equals("Waypoints")) && input.codePointCount(0, input.length()) < 32) {
+            input += value;
             return true;
         }
         return super.charTyped(inputEvent);
@@ -660,9 +674,27 @@ public final class AetherScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyInput inputEvent) {
+        if (inputEvent.key() == GLFW.GLFW_KEY_BACKSPACE && page.equals("Account")) {
+            if (accountFocus.equals("endpoint") && !socialEndpoint.isEmpty()) socialEndpoint = removeLastCodePoint(socialEndpoint);
+            else if (accountFocus.equals("username") && !socialUsername.isEmpty()) socialUsername = removeLastCodePoint(socialUsername);
+            else if (accountFocus.equals("password") && !socialPassword.isEmpty()) socialPassword = removeLastCodePoint(socialPassword);
+            else return super.keyPressed(inputEvent);
+            return true;
+        }
+        if (inputEvent.key() == GLFW.GLFW_KEY_BACKSPACE && page.equals("Chat")) {
+            if (chatFocus.equals("target") && !chatTarget.isEmpty()) chatTarget = removeLastCodePoint(chatTarget);
+            else if (chatFocus.equals("message") && !chatMessage.isEmpty()) chatMessage = removeLastCodePoint(chatMessage);
+            else return super.keyPressed(inputEvent);
+            return true;
+        }
+        if (page.equals("Account") && inputEvent.key() == GLFW.GLFW_KEY_ENTER) { authenticate(false); return true; }
+        if (page.equals("Chat") && inputEvent.key() == GLFW.GLFW_KEY_ENTER) {
+            if (chatFocus.equals("target")) loadChat(); else sendChat();
+            return true;
+        }
         if ((page.equals("Friends") || page.equals("Waypoints"))
                 && inputEvent.key() == GLFW.GLFW_KEY_BACKSPACE && !input.isEmpty()) {
-            input = input.substring(0, input.offsetByCodePoints(input.length(), -1));
+            input = removeLastCodePoint(input);
             return true;
         }
         if ((page.equals("Friends") || page.equals("Waypoints"))
@@ -673,11 +705,24 @@ public final class AetherScreen extends Screen {
         return super.keyPressed(inputEvent);
     }
 
+    private static String removeLastCodePoint(String value) {
+        return value.substring(0, value.offsetByCodePoints(value.length(), -1));
+    }
+
     private void performPrimaryAction() {
         if (page.equals("Friends")) {
-            notice = AetherDataStore.addFriend(input)
+            String friendName = input.trim();
+            notice = AetherDataStore.addFriend(friendName)
                     ? "Added to your local friends list."
-                    : "Invalid name, duplicate, full list, or save error.";
+                    : "Already saved or invalid local name.";
+            if (AetherSocialClient.isLoggedIn() && !friendName.isEmpty()) {
+                AetherSocialClient.requestFriend(friendName).whenComplete((response, error) ->
+                        MinecraftClient.getInstance().execute(() -> {
+                            notice = error == null ? "Online friend request sent to " + friendName + "."
+                                    : "Online request failed: " + rootMessage(error);
+                            refreshOnlineFriends();
+                        }));
+            }
         } else if (page.equals("Waypoints")) {
             var player = MinecraftClient.getInstance().player;
             if (player == null) {
@@ -685,9 +730,15 @@ public final class AetherScreen extends Screen {
                 return;
             }
             var pos = player.getBlockPos();
-            notice = AetherDataStore.addWaypoint(input, pos.getX() + ", " + pos.getY() + ", " + pos.getZ())
-                    ? "Waypoint saved on this device."
-                    : "Invalid name, duplicate, full list, or save error.";
+            boolean saved = AetherDataStore.addWaypoint(input, pos.getX() + ", " + pos.getY() + ", " + pos.getZ());
+            notice = saved ? "Waypoint saved on this device." : "Invalid name, duplicate, full list, or save error.";
+            if (saved && AetherSocialClient.isLoggedIn()) {
+                String dimension = player.getWorld().getRegistryKey().getValue().toString();
+                AetherSocialClient.addWaypoint(input, dimension, pos.getX(), pos.getY(), pos.getZ())
+                        .whenComplete((response, error) -> MinecraftClient.getInstance().execute(() ->
+                                notice = error == null ? "Waypoint saved locally and to your Aether account."
+                                        : "Saved locally; cloud sync failed: " + rootMessage(error)));
+            }
         }
         input = "";
     }
