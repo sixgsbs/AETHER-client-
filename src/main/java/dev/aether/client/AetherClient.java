@@ -107,8 +107,10 @@ public final class AetherClient implements ClientModInitializer {
     private static void applyItemPhysics(net.minecraft.client.MinecraftClient client) {
         if (client.player == null || client.world == null) return;
         Box area = client.player.getBoundingBox().expand(32.0);
+        Set<UUID> activeItems = new HashSet<>();
         for (ItemEntity item : client.world.getEntitiesByClass(ItemEntity.class, area, entity -> true)) {
             UUID id = item.getUuid();
+            activeItems.add(id);
             Vec3d velocity = item.getVelocity();
             if (item.isOnGround()) {
                 if (!BOUNCING_ITEMS.contains(id) && velocity.y <= 0.02) {
@@ -121,8 +123,6 @@ public final class AetherClient implements ClientModInitializer {
                 BOUNCING_ITEMS.remove(id);
             }
         }
-        BOUNCING_ITEMS.removeIf(id -> client.world.getEntityById(
-                client.world.getEntitiesByClass(ItemEntity.class, area, entity -> entity.getUuid().equals(id))
-                        .stream().findFirst().map(ItemEntity::getId).orElse(-1)) == null);
+        BOUNCING_ITEMS.retainAll(activeItems);
     }
 }
