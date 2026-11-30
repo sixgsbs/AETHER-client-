@@ -7,6 +7,13 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.minecraft.client.option.KeyBinding;
+import net.minecraft.entity.ItemEntity;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.Vec3d;
+
+import java.util.HashSet;
+import java.util.Set;
+import java.util.UUID;
 import net.minecraft.client.util.InputUtil;
 import net.minecraft.util.Identifier;
 import org.lwjgl.glfw.GLFW;
@@ -18,6 +25,7 @@ public final class AetherClient implements ClientModInitializer {
     private static boolean zooming;
     private static int previousFov = 70;
     private static Double previousGamma;
+    private static final Set<UUID> BOUNCING_ITEMS = new HashSet<>();
 
 
     @Override
@@ -61,6 +69,12 @@ public final class AetherClient implements ClientModInitializer {
                 restoreGamma(client);
             }
 
+            if (ModuleManager.isEnabled("item_physics")) {
+                applyItemPhysics(client);
+            } else {
+                BOUNCING_ITEMS.clear();
+            }
+
             boolean zoomActive = ModuleManager.isEnabled("zoom") && zoomKey.isPressed()
                     && client.currentScreen == null;
             if (zoomActive) {
@@ -88,5 +102,27 @@ public final class AetherClient implements ClientModInitializer {
             client.options.getGamma().setValue(previousGamma);
             previousGamma = null;
         }
+    }
+
+    private static void applyItemPhysics(net.minecraft.client.MinecraftClient client) {
+        if (client.player == null || client.world == null) return;
+        Box area = client.player.getBoundingBox().expand(32.0);
+        for (ItemEntity item : client.world.getEntitiesByClass(ItemEntity.class, area, entity -> true)) {
+            UUID id = item.getUuid();
+            Vec3d velocity = item.getVelocity();
+            if (item.isOnGround()) {
+                if (!BOUNCING_ITEMS.contains(id) && velocity.y <= 0.02) {
+                    item.setVelocity(velocity.x * 0.82, 0.16, velocity.z * 0.82);
+                    BOUNCING_ITEMS.add(id);
+                } else {
+                    item.setVelocity(velocity.x * 0.82, velocity.y, velocity.z * 0.82);
+                }
+            } else {
+                BOUNCING_ITEMS.remove(id);
+            }
+        }
+        BOUNCING_ITEMS.removeIf(id -> client.world.getEntityById(
+                client.world.getEntitiesByClass(ItemEntity.class, area, entity -> entity.getUuid().equals(id))
+                        .stream().findFirst().map(ItemEntity::getId).orElse(-1)) == null);
     }
 }
