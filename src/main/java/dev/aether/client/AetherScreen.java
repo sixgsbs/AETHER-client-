@@ -31,7 +31,7 @@ public final class AetherScreen extends Screen {
     private static final int RED = 0xFFFF8294;
 
     private static final String[] PAGES = {"Overview", "Modules", "HUD Editor", "Friends", "Waypoints", "Settings"};
-    private static final String[] PAGE_MARKS = {"⌂", "◈", "▦", "♧", "⌖", "⚙"};
+    private static final String[] PAGE_MARKS = {"O", "M", "H", "F", "W", "S"};
     private static final String[] CATEGORIES = {"All", "Visual", "Utility", "Interface"};
 
     private String page = "Overview";
@@ -280,7 +280,7 @@ public final class AetherScreen extends Screen {
         for (int i = 0; i < points.size(); i++) {
             if (ry + 36 > b - 40) break;
             c.fill(x + 12, ry, r - 12, ry + 31, SURFACE);
-            text(c, "⌖", x + 23, ry + 10, accent());
+            text(c, "•", x + 27, ry + 10, accent());
             text(c, points.get(i), x + 47, ry + 11, WHITE);
             text(c, "LOCAL COORDINATES", x + 47, ry + 22, DIM);
             text(c, "DELETE", r - 65, ry + 12, RED);
@@ -452,11 +452,11 @@ public final class AetherScreen extends Screen {
 
         if (page.equals("Settings")) {
             int x = contentLeft, y0 = contentTop + 125;
-            if (inside(mx, my, x + 15, y0 - 56, x + 68, y0 - 12)) {
+            if (inside(mx, my, x + 15, y0 - 2, x + 68, y0 + 44)) {
                 AetherConfig.setAquaAccent(false);
                 return true;
             }
-            if (inside(mx, my, x + 71, y0 - 56, x + 124, y0 - 12)) {
+            if (inside(mx, my, x + 71, y0 - 2, x + 124, y0 + 44)) {
                 AetherConfig.setAquaAccent(true);
                 return true;
             }
