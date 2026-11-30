@@ -71,6 +71,7 @@ public final class AetherSocialServer {
             JsonObject body = method.equals("GET") || method.equals("DELETE") ? new JsonObject() : readBody(ex);
             if (method.equals("POST") && path.equals("/register")) { register(ex, body); return; }
             if (method.equals("POST") && path.equals("/login")) { login(ex, body); return; }
+            if (method.equals("POST") && path.equals("/logout")) { logout(ex); return; }
 
             String user = authenticated(ex);
             if (user == null) { send(ex, 401, error("Authentication required")); return; }
@@ -136,6 +137,26 @@ public final class AetherSocialServer {
         PBEKeySpec spec = new PBEKeySpec(password, salt, ITERATIONS, 256);
         try { return Base64.getEncoder().encodeToString(SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).getEncoded()); }
         finally { spec.clearPassword(); java.util.Arrays.fill(password, '\0'); }
+    }
+
+
+    private static void logout(HttpExchange ex) throws SQLException, IOException {
+        String header = ex.getRequestHeaders().getFirst("Authorization");
+        if (header == null || !header.startsWith("Bearer ")) {
+            send(ex, 401, error("Authentication required"));
+            return;
+        }
+        String token = header.substring(7);
+        Session session = SESSIONS.remove(token);
+        if (session == null) {
+            send(ex, 401, error("Session is not active"));
+            return;
+        }
+        try (PreparedStatement p = db.prepareStatement("UPDATE presence SET server_name='', visible=0, last_seen=0 WHERE username=?")) {
+            p.setString(1, session.username());
+            p.executeUpdate();
+        }
+        send(ex, 200, obj("ok", true));
     }
 
     private static void issueSession(HttpExchange ex, String username) throws IOException {
