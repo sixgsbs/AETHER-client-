@@ -17,6 +17,8 @@ public final class AetherClient implements ClientModInitializer {
     private static KeyBinding zoomKey;
     private static boolean zooming;
     private static int previousFov = 70;
+    private static Double previousGamma;
+
 
     @Override
     public void onInitializeClient() {
@@ -46,8 +48,18 @@ public final class AetherClient implements ClientModInitializer {
 
             boolean sprintEnabled = ModuleManager.isEnabled("toggle_sprint");
             boolean movingForward = client.options.forwardKey.isPressed();
-            client.options.sprintKey.setPressed(sprintEnabled && movingForward
-                    && !client.player.isSneaking() && !client.player.isUsingItem());
+            if (sprintEnabled && movingForward && !client.player.isSneaking()
+                    && !client.player.isUsingItem() && client.player.getHungerManager().getFoodLevel() > 6) {
+                client.player.setSprinting(true);
+            }
+
+            boolean fullbrightEnabled = ModuleManager.isEnabled("fullbright");
+            if (fullbrightEnabled) {
+                if (previousGamma == null) previousGamma = client.options.getGamma().getValue();
+                client.options.getGamma().setValue(16.0);
+            } else {
+                restoreGamma(client);
+            }
 
             boolean zoomActive = ModuleManager.isEnabled("zoom") && zoomKey.isPressed()
                     && client.currentScreen == null;
@@ -68,6 +80,13 @@ public final class AetherClient implements ClientModInitializer {
             client.options.getFov().setValue(previousFov);
             zooming = false;
         }
-        if (client.options != null) client.options.sprintKey.setPressed(false);
+        restoreGamma(client);
+    }
+
+    private static void restoreGamma(net.minecraft.client.MinecraftClient client) {
+        if (previousGamma != null && client.options != null) {
+            client.options.getGamma().setValue(previousGamma);
+            previousGamma = null;
+        }
     }
 }
