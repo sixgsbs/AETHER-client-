@@ -194,7 +194,7 @@ public final class AetherScreen extends Screen {
         int noteY = contentBottom - 72;
         text(c, "PROJECT STATUS", contentLeft, noteY, MUTED);
         text(c, "Several modules now have live client-side behavior; see each module description for its status.", contentLeft, noteY + 20, DIM);
-        text(c, "Friends and waypoints are local-only; online accounts, chat and sync still need a hosted service.", contentLeft, noteY + 37, DIM);
+        text(c, "Online accounts, friend presence, private chat and shared waypoints work after connecting a hosted Aether Social Server.", contentLeft, noteY + 37, DIM);
     }
 
     private void drawModules(DrawContext c, int mx, int my) {
