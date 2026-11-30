@@ -214,6 +214,9 @@ public final class AetherSocialServer {
     }
 
     private static void removeFriend(HttpExchange ex,String user,String other) throws SQLException,IOException {
+        try(PreparedStatement shares=db.prepareStatement("DELETE FROM waypoint_shares WHERE (recipient=? AND waypoint_id IN (SELECT id FROM waypoints WHERE owner=?)) OR (recipient=? AND waypoint_id IN (SELECT id FROM waypoints WHERE owner=?))")) {
+            shares.setString(1,other); shares.setString(2,user); shares.setString(3,user); shares.setString(4,other); shares.executeUpdate();
+        }
         try(PreparedStatement p=db.prepareStatement("DELETE FROM friendships WHERE (requester=? AND addressee=?) OR (requester=? AND addressee=?)")) {
             p.setString(1,user);p.setString(2,other);p.setString(3,other);p.setString(4,user);p.executeUpdate();
         }
