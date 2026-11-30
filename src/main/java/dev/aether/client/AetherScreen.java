@@ -561,6 +561,24 @@ public final class AetherScreen extends Screen {
             }
         }
 
+        if (page.equals("Account")) {
+            int x = contentLeft, y0 = contentTop + 55;
+            if (inside(mx, my, x + 16, y0 + 37, contentRight - 16, y0 + 66)) { accountFocus = "endpoint"; return true; }
+            if (inside(mx, my, x + 16, y0 + 101, contentRight - 16, y0 + 130)) { accountFocus = "username"; return true; }
+            if (inside(mx, my, x + 16, y0 + 165, contentRight - 16, y0 + 194)) { accountFocus = "password"; return true; }
+            if (inside(mx, my, x + 16, y0 + 207, x + 112, y0 + 237)) { authenticate(false); return true; }
+            if (inside(mx, my, x + 122, y0 + 207, x + 218, y0 + 237)) { authenticate(true); return true; }
+            if (inside(mx, my, x + 228, y0 + 207, x + 324, y0 + 237)) { AetherSocialClient.logout(); socialNotice = "Signed out."; return true; }
+        }
+
+        if (page.equals("Chat")) {
+            int y0 = contentTop + 55, b = contentBottom - 8;
+            if (inside(mx, my, contentLeft + 16, y0 + 36, contentRight - 112, y0 + 65)) { chatFocus = "target"; return true; }
+            if (inside(mx, my, contentRight - 96, y0 + 36, contentRight - 16, y0 + 65)) { loadChat(); return true; }
+            if (inside(mx, my, contentLeft + 16, b - 38, contentRight - 112, b - 9)) { chatFocus = "message"; return true; }
+            if (inside(mx, my, contentRight - 96, b - 38, contentRight - 16, b - 9)) { sendChat(); return true; }
+        }
+
         if (page.equals("Friends") || page.equals("Waypoints")) {
             int right = contentRight;
             int actionY = contentTop + 96;
