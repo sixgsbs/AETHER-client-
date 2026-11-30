@@ -54,7 +54,7 @@ gradle installDist
 AETHER_HOST=127.0.0.1 AETHER_PORT=8765 gradle run
 ```
 
-For friends connecting from different networks, deploy the server on a host with a public HTTPS endpoint, persistent storage and appropriate firewall/rate limits. The service uses SQLite. Session tokens are memory-only and are cleared when the server restarts.
+For friends connecting from different networks, deploy the server on a host with a public HTTPS endpoint, persistent storage and appropriate firewall/rate limits. The service uses SQLite. Session tokens are memory-only and are cleared when the server restarts. You can start the container with `docker compose up -d --build` from the repository root.
 
 ## Build the Minecraft client
 
