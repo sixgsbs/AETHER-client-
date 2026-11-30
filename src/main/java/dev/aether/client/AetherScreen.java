@@ -338,8 +338,9 @@ public final class AetherScreen extends Screen {
                 String name = friend.get("username").getAsString();
                 boolean online = friend.has("online") && friend.get("online").getAsBoolean();
                 String server = friend.has("server") ? friend.get("server").getAsString() : "";
-                onlineFriends.add(name + "  ·  " + status + "  ·  " + (online ? "ONLINE" : "OFFLINE")
-                        + (server.isBlank() ? "" : "  ·  " + server));
+                String direction = friend.has("direction") ? friend.get("direction").getAsString() : "FRIEND";
+                onlineFriends.add(name + "||" + status + "||" + direction + "||"
+                        + (online ? "ONLINE" : "OFFLINE") + (server.isBlank() ? "" : " · " + server));
             }
         }));
     }
@@ -397,7 +398,10 @@ public final class AetherScreen extends Screen {
             onlineY += 18;
             for (String friend : onlineFriends) {
                 if (onlineY > b - 24) break;
-                text(c, friend, x + 20, onlineY, MUTED);
+                String[] parts = friend.split("\\|\\|", 4);
+                String label = parts.length >= 4 ? parts[0] + " · " + parts[3] : friend;
+                if (parts.length >= 3 && parts[2].equals("INCOMING")) label += " · CLICK TO ACCEPT";
+                text(c, label, x + 20, onlineY, parts.length >= 3 && parts[2].equals("INCOMING") ? GREEN : MUTED);
                 onlineY += 14;
             }
         }
@@ -594,6 +598,24 @@ public final class AetherScreen extends Screen {
                         return true;
                     }
                     rowY += 38;
+                }
+            }
+            if (page.equals("Friends") && AetherSocialClient.isLoggedIn()) {
+                int onlineY = Math.min(contentBottom - 8 - 52, rowY + 4);
+                for (String entry : onlineFriends) {
+                    String[] parts = entry.split("\\|\\|", 4);
+                    if (parts.length >= 3 && parts[2].equals("INCOMING")
+                            && inside(mx, my, right - 170, onlineY - 2, right - 12, onlineY + 13)) {
+                        String requester = parts[0];
+                        AetherSocialClient.acceptFriend(requester).whenComplete((response, error) ->
+                                MinecraftClient.getInstance().execute(() -> {
+                                    notice = error == null ? "Accepted " + requester + "'s friend request."
+                                            : "Could not accept request: " + rootMessage(error);
+                                    refreshOnlineFriends();
+                                }));
+                        return true;
+                    }
+                    onlineY += 14;
                 }
             } else {
                 List<String> points = AetherDataStore.waypoints();
