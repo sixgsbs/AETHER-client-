@@ -4,6 +4,7 @@ import dev.aether.client.module.ModuleManager;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.item.ItemStack;
 import net.minecraft.text.Text;
 
@@ -43,9 +44,10 @@ public final class AetherHud {
             y += 14;
         }
         if (ModuleManager.isEnabled("armor_status")) {
+            EquipmentSlot[] slots = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
             String[] labels = {"Helmet", "Chest", "Legs", "Boots"};
-            int index = 0;
-            for (ItemStack stack : client.player.getArmorItems()) {
+            for (int index = 0; index < slots.length; index++) {
+                ItemStack stack = client.player.getEquippedStack(slots[index]);
                 if (stack.isEmpty()) {
                     line(context, labels[index] + ": empty", 8, y, 0xFFB6C0D0);
                 } else {
@@ -55,8 +57,6 @@ public final class AetherHud {
                             8, y, remaining <= 20 ? 0xFFFF8585 : 0xFFFFFFFF);
                 }
                 y += 12;
-                index++;
-                if (index >= labels.length) break;
             }
         }
     }
