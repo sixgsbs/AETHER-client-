@@ -832,9 +832,11 @@ public final class AetherScreen extends Screen {
             if (saved && AetherSocialClient.isLoggedIn()) {
                 String dimension = MinecraftClient.getInstance().world.getRegistryKey().getValue().toString();
                 AetherSocialClient.addWaypoint(input, dimension, pos.getX(), pos.getY(), pos.getZ())
-                        .whenComplete((response, error) -> MinecraftClient.getInstance().execute(() ->
-                                notice = error == null ? "Waypoint saved locally and to your Aether account."
-                                        : "Saved locally; cloud sync failed: " + rootMessage(error)));
+                        .whenComplete((response, error) -> MinecraftClient.getInstance().execute(() -> {
+                            notice = error == null ? "Waypoint saved locally and to your Aether account."
+                                    : "Saved locally; cloud sync failed: " + rootMessage(error);
+                            if (error == null) refreshOnlineWaypoints();
+                        }));
             }
         }
         input = "";
