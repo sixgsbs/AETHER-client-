@@ -625,12 +625,18 @@ public final class AetherScreen extends Screen {
 
         if (page.equals("Friends") || page.equals("Waypoints")) {
             int right = contentRight;
+            if (page.equals("Waypoints")) {
+                int formY = contentTop + 153;
+                if (inside(mx, my, contentLeft + 16, formY, right - 112, formY + 28)) { shareFocus = true; return true; }
+                if (inside(mx, my, right - 88, formY, right - 16, formY + 28)) { refreshOnlineWaypoints(); return true; }
+                shareFocus = false;
+            }
             int actionY = contentTop + 96;
             if (inside(mx, my, right - 88, actionY, right - 16, actionY + 28)) {
                 performPrimaryAction();
                 return true;
             }
-            int rowY = contentTop + 168;
+            int rowY = page.equals("Waypoints") ? contentTop + 217 : contentTop + 168;
             if (page.equals("Friends")) {
                 for (String friend : AetherDataStore.friends()) {
                     if (inside(mx, my, right - 78, rowY, right - 12, rowY + 31)) {
@@ -659,12 +665,27 @@ public final class AetherScreen extends Screen {
                 }
             } else if (page.equals("Waypoints")) {
                 List<String> points = AetherDataStore.waypoints();
-                for (int i = 0; i < points.size(); i++) {
+                for (int i = 0; i < Math.min(points.size(), 3); i++) {
                     if (inside(mx, my, right - 78, rowY, right - 12, rowY + 31)) {
                         notice = AetherDataStore.removeWaypoint(i) ? "Waypoint deleted." : "Could not delete waypoint.";
                         return true;
                     }
                     rowY += 38;
+                }
+                int cloudY = contentTop + 237 + Math.min(points.size(), 3) * 38;
+                for (JsonObject waypoint : onlineWaypointRows) {
+                    String owner = waypoint.get("owner").getAsString();
+                    if (owner.equalsIgnoreCase(AetherSocialClient.getUsername())
+                            && inside(mx, my, right - 78, cloudY, right - 12, cloudY + 31)) {
+                        if (shareTarget.isBlank()) { notice = "Enter a friend username in SHARE WITH FRIEND first."; return true; }
+                        String id = waypoint.get("id").getAsString();
+                        AetherSocialClient.shareWaypoint(id, shareTarget).whenComplete((response, error) ->
+                                MinecraftClient.getInstance().execute(() -> notice = error == null
+                                        ? "Waypoint shared with " + shareTarget + "."
+                                        : "Share failed: " + rootMessage(error)));
+                        return true;
+                    }
+                    cloudY += 38;
                 }
             }
         }
@@ -733,6 +754,10 @@ public final class AetherScreen extends Screen {
             else return super.charTyped(inputEvent);
             return true;
         }
+        if (page.equals("Waypoints") && shareFocus && shareTarget.length() < 16) {
+            shareTarget += value;
+            return true;
+        }
         if ((page.equals("Friends") || page.equals("Waypoints")) && input.codePointCount(0, input.length()) < 32) {
             input += value;
             return true;
@@ -758,6 +783,10 @@ public final class AetherScreen extends Screen {
         if (page.equals("Account") && inputEvent.key() == GLFW.GLFW_KEY_ENTER) { authenticate(false); return true; }
         if (page.equals("Chat") && inputEvent.key() == GLFW.GLFW_KEY_ENTER) {
             if (chatFocus.equals("target")) loadChat(); else sendChat();
+            return true;
+        }
+        if (page.equals("Waypoints") && shareFocus && inputEvent.key() == GLFW.GLFW_KEY_BACKSPACE && !shareTarget.isEmpty()) {
+            shareTarget = removeLastCodePoint(shareTarget);
             return true;
         }
         if ((page.equals("Friends") || page.equals("Waypoints"))
