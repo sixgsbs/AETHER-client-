@@ -1,6 +1,7 @@
 package dev.aether.client;
 
 import dev.aether.client.module.ModuleManager;
+import dev.aether.client.config.AetherConfig;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
@@ -19,14 +20,15 @@ public final class AetherHud {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client.player == null || client.world == null || client.options.hudHidden) return;
 
-        int y = 8;
+        int x = 8 + AetherConfig.getInt("hud.live.x", 0);
+        int y = 8 + AetherConfig.getInt("hud.live.y", 0);
         if (ModuleManager.isEnabled("fps_counter")) {
-            line(context, "FPS: " + client.getCurrentFps(), 8, y, 0xFF9C8BFF);
+            line(context, "FPS: " + client.getCurrentFps(), x, y, 0xFF9C8BFF);
             y += 12;
         }
         if (ModuleManager.isEnabled("coordinates")) {
             var pos = client.player.getBlockPos();
-            line(context, "XYZ: " + pos.getX() + " " + pos.getY() + " " + pos.getZ(), 8, y, 0xFFFFFFFF);
+            line(context, "XYZ: " + pos.getX() + " " + pos.getY() + " " + pos.getZ(), x, y, 0xFFFFFFFF);
             y += 12;
         }
         if (ModuleManager.isEnabled("keystrokes")) {
@@ -40,7 +42,7 @@ public final class AetherHud {
                     + (back ? "[S]" : " S ") + " "
                     + (right ? "[D]" : " D ") + " "
                     + (jump ? "[SPACE]" : " SPACE ");
-            line(context, keys, 8, y, 0xFF66D6CE);
+            line(context, keys, x, y, 0xFF66D6CE);
             y += 14;
         }
         if (ModuleManager.isEnabled("armor_status")) {
@@ -49,12 +51,12 @@ public final class AetherHud {
             for (int index = 0; index < slots.length; index++) {
                 ItemStack stack = client.player.getEquippedStack(slots[index]);
                 if (stack.isEmpty()) {
-                    line(context, labels[index] + ": empty", 8, y, 0xFFB6C0D0);
+                    line(context, labels[index] + ": empty", x, y, 0xFFB6C0D0);
                 } else {
                     int remaining = stack.getMaxDamage() <= 0 ? 100
                             : Math.round(100.0f * (stack.getMaxDamage() - stack.getDamage()) / stack.getMaxDamage());
                     line(context, labels[index] + ": " + stack.getName().getString() + " (" + remaining + "%)",
-                            8, y, remaining <= 20 ? 0xFFFF8585 : 0xFFFFFFFF);
+                            x, y, remaining <= 20 ? 0xFFFF8585 : 0xFFFFFFFF);
                 }
                 y += 12;
             }
