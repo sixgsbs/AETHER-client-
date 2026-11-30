@@ -174,7 +174,7 @@ public final class AetherScreen extends Screen {
             for (ClientModule m : ModuleManager.getModules()) { if (!category.equals("All") && !category.equals(m.category())) continue; int col = shown % 2, row = shown / 2, cx = x + col * (cw + 12), cy = rowY + row * 62; if (cy + 54 > t + ph - 20) break; if (inside(mx, my, cx, cy, cx + cw, cy + 54)) { ModuleManager.setEnabled(m, !ModuleManager.isEnabled(m)); return true; } shown++; }
         }
         if (page.equals("Friends") || page.equals("Waypoints")) {
-            if (inside(mx, my, x + 132, y + 58, r - 76, y + 94)) { performPrimaryAction(); return true; }
+            if (inside(mx, my, r - 76, y + 58, r, y + 94)) { performPrimaryAction(); return true; }
             int ry = y + 132;
             if (page.equals("Friends")) { for (String f : AetherDataStore.friends()) { if (inside(mx, my, r - 68, ry - 4, r, ry + 24)) { notice = AetherDataStore.removeFriend(f) ? "Friend removed." : "Could not remove friend."; return true; } ry += 27; } }
             else { List<String> pts = AetherDataStore.waypoints(); for (int i = 0; i < pts.size(); i++) { if (inside(mx, my, r - 68, ry - 4, r, ry + 24)) { notice = AetherDataStore.removeWaypoint(i) ? "Waypoint deleted." : "Could not delete waypoint."; return true; } ry += 27; } }
