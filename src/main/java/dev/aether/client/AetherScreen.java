@@ -4,6 +4,10 @@ import dev.aether.client.config.AetherConfig;
 import dev.aether.client.data.AetherDataStore;
 import dev.aether.client.module.ClientModule;
 import dev.aether.client.module.ModuleManager;
+import dev.aether.client.social.AetherSocialClient;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import java.util.ArrayList;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.Click;
 import net.minecraft.client.gui.DrawContext;
@@ -30,14 +34,24 @@ public final class AetherScreen extends Screen {
     private static final int GREEN = 0xFF55D6A1;
     private static final int RED = 0xFFFF8294;
 
-    private static final String[] PAGES = {"Overview", "Modules", "HUD Editor", "Friends", "Waypoints", "Settings"};
-    private static final String[] PAGE_MARKS = {"O", "M", "H", "F", "W", "S"};
+    private static final String[] PAGES = {"Overview", "Modules", "HUD Editor", "Account", "Friends", "Chat", "Waypoints", "Settings"};
+    private static final String[] PAGE_MARKS = {"O", "M", "H", "A", "F", "C", "W", "S"};
     private static final String[] CATEGORIES = {"All", "Visual", "Utility", "Interface"};
 
     private String page = "Overview";
     private String category = "All";
     private String input = "";
     private String notice = "";
+    private String accountFocus = "";
+    private String socialEndpoint = "http://127.0.0.1:8765";
+    private String socialUsername = "";
+    private String socialPassword = "";
+    private String socialNotice = "";
+    private String chatTarget = "";
+    private String chatMessage = "";
+    private String chatFocus = "";
+    private List<String> chatLines = new ArrayList<>();
+    private List<String> onlineFriends = new ArrayList<>();
     private int hudX = 24, hudY = 24, coordsX = 360, coordsY = 24;
     private boolean dragging;
     private int dragWidget, dragStartX, dragStartY;
@@ -52,6 +66,8 @@ public final class AetherScreen extends Screen {
         hudY = AetherConfig.getInt("hud.preview.y", 24);
         coordsX = AetherConfig.getInt("hud.coordinates.x", 360);
         coordsY = AetherConfig.getInt("hud.coordinates.y", 24);
+        socialEndpoint = AetherConfig.getString("social.endpoint", "http://127.0.0.1:8765");
+        AetherSocialClient.setBaseUrl(socialEndpoint);
     }
 
     @Override
@@ -142,7 +158,9 @@ public final class AetherScreen extends Screen {
         switch (page) {
             case "Modules" -> drawModules(c, mx, my);
             case "HUD Editor" -> drawHud(c);
+            case "Account" -> drawAccount(c);
             case "Friends" -> drawFriends(c);
+            case "Chat" -> drawChat(c);
             case "Waypoints" -> drawWaypoints(c);
             case "Settings" -> drawSettings(c, mx, my);
             default -> drawOverview(c);
@@ -245,8 +263,117 @@ public final class AetherScreen extends Screen {
         text(c, "DRAG THE WIDGETS TO REPOSITION", x + 14, b - 20, DIM);
     }
 
+
+    private void drawAccount(DrawContext c) {
+        heading(c, "Aether Account", "Connect to your own Aether Social Server. No public server is hosted yet.");
+        int x = contentLeft, y = contentTop + 55, r = contentRight;
+        card(c, x, y, r, y + 260);
+        text(c, "SERVER ADDRESS", x + 16, y + 17, MUTED);
+        drawInput(c, x + 16, y + 37, r - 16, socialEndpoint, "https://your-domain.example");
+        text(c, "USERNAME", x + 16, y + 81, MUTED);
+        drawInput(c, x + 16, y + 101, r - 16, socialUsername, "3-16 characters");
+        text(c, "PASSWORD", x + 16, y + 145, MUTED);
+        drawInput(c, x + 16, y + 165, r - 16, "•".repeat(socialPassword.length()), "10-128 characters");
+        actionButton(c, x + 16, y + 207, x + 112, y + 237, "LOG IN", true);
+        actionButton(c, x + 122, y + 207, x + 218, y + 237, "REGISTER", false);
+        actionButton(c, x + 228, y + 207, x + 324, y + 237, "LOG OUT", false);
+        text(c, AetherSocialClient.isLoggedIn()
+                ? "CONNECTED AS " + AetherSocialClient.getUsername().toUpperCase()
+                : "NOT SIGNED IN", x + 16, y + 246, AetherSocialClient.isLoggedIn() ? GREEN : DIM);
+        text(c, socialNotice.isEmpty()
+                ? "Credentials go only to this server. Use HTTPS on public networks."
+                : socialNotice, x, y + 283, DIM);
+    }
+
+    private void drawChat(DrawContext c) {
+        heading(c, "Private Chat", "Messages are available only with accepted friends on your configured server.");
+        int x = contentLeft, y = contentTop + 55, r = contentRight, b = contentBottom - 8;
+        card(c, x, y, r, b);
+        text(c, "FRIEND USERNAME", x + 16, y + 16, MUTED);
+        drawInput(c, x + 16, y + 36, r - 112, chatTarget, "Friend username");
+        actionButton(c, r - 96, y + 36, r - 16, y + 65, "LOAD", true);
+        int messageTop = y + 82;
+        c.fill(x + 12, messageTop, r - 12, b - 68, 0xFF0C121C);
+        int lineY = messageTop + 12;
+        for (String line : chatLines) {
+            if (lineY > b - 84) break;
+            text(c, line, x + 22, lineY, WHITE);
+            lineY += 17;
+        }
+        text(c, "MESSAGE", x + 16, b - 58, MUTED);
+        drawInput(c, x + 16, b - 38, r - 112, chatMessage, "Write a private message");
+        actionButton(c, r - 96, b - 38, r - 16, b - 9, "SEND", true);
+        if (!AetherSocialClient.isLoggedIn()) text(c, "Sign in from Account before loading or sending messages.", x + 16, b - 3, RED);
+    }
+
+    private void authenticate(boolean register) {
+        try {
+            AetherSocialClient.setBaseUrl(socialEndpoint);
+            AetherConfig.setString("social.endpoint", socialEndpoint);
+        } catch (RuntimeException error) {
+            socialNotice = error.getMessage();
+            return;
+        }
+        socialNotice = register ? "Creating account..." : "Signing in...";
+        var future = register
+                ? AetherSocialClient.register(socialUsername, socialPassword)
+                : AetherSocialClient.login(socialUsername, socialPassword);
+        future.whenComplete((response, error) -> MinecraftClient.getInstance().execute(() -> {
+            socialPassword = "";
+            socialNotice = error == null ? "Signed in as " + AetherSocialClient.getUsername()
+                    : "Connection failed: " + rootMessage(error);
+            if (error == null) refreshOnlineFriends();
+        }));
+    }
+
+    private void refreshOnlineFriends() {
+        if (!AetherSocialClient.isLoggedIn()) return;
+        AetherSocialClient.friends().whenComplete((response, error) -> MinecraftClient.getInstance().execute(() -> {
+            onlineFriends.clear();
+            if (error != null) { socialNotice = "Friends sync failed: " + rootMessage(error); return; }
+            JsonArray friends = response.getAsJsonArray("friends");
+            if (friends != null) for (var element : friends) {
+                JsonObject friend = element.getAsJsonObject();
+                String status = friend.get("status").getAsString();
+                String name = friend.get("username").getAsString();
+                boolean online = friend.has("online") && friend.get("online").getAsBoolean();
+                String server = friend.has("server") ? friend.get("server").getAsString() : "";
+                onlineFriends.add(name + "  ·  " + status + "  ·  " + (online ? "ONLINE" : "OFFLINE")
+                        + (server.isBlank() ? "" : "  ·  " + server));
+            }
+        }));
+    }
+
+    private void loadChat() {
+        if (chatTarget.isBlank()) { notice = "Enter a friend's username first."; return; }
+        AetherSocialClient.messages(chatTarget).whenComplete((messages, error) -> MinecraftClient.getInstance().execute(() -> {
+            chatLines.clear();
+            if (error != null) { notice = rootMessage(error); return; }
+            for (int i = messages.size() - 1; i >= 0; i--) {
+                JsonObject message = messages.get(i).getAsJsonObject();
+                chatLines.add(message.get("from").getAsString() + ": " + message.get("message").getAsString());
+            }
+            notice = "Loaded " + chatLines.size() + " messages.";
+        }));
+    }
+
+    private void sendChat() {
+        if (chatTarget.isBlank() || chatMessage.isBlank()) { notice = "Enter a friend and a message."; return; }
+        String message = chatMessage;
+        AetherSocialClient.sendMessage(chatTarget, message).whenComplete((response, error) -> MinecraftClient.getInstance().execute(() -> {
+            if (error != null) notice = "Message failed: " + rootMessage(error);
+            else { chatMessage = ""; loadChat(); }
+        }));
+    }
+
+    private static String rootMessage(Throwable error) {
+        Throwable current = error;
+        while (current.getCause() != null) current = current.getCause();
+        return current.getMessage() == null ? "Unknown error" : current.getMessage();
+    }
+
     private void drawFriends(DrawContext c) {
-        heading(c, "Friends", "A local list for now. Online presence and private chat need an Aether service.");
+        heading(c, "Friends", AetherSocialClient.isLoggedIn() ? "Online friend requests and presence from your configured Aether server." : "Local list only. Sign in on Account to use online friends.");
         int x = contentLeft, y = contentTop + 57, r = contentRight, b = contentBottom - 8;
         card(c, x, y, r, b);
         text(c, "ADD A FRIEND", x + 16, y + 17, MUTED);
@@ -264,7 +391,17 @@ public final class AetherScreen extends Screen {
             text(c, "REMOVE", r - 65, ry + 12, RED);
             ry += 38;
         }
-        text(c, notice.isEmpty() ? "Press Enter to add. No messages are sent to other players." : notice, x + 16, b - 22, DIM);
+        int onlineY = Math.min(b - 52, ry + 4);
+        if (AetherSocialClient.isLoggedIn()) {
+            text(c, "ONLINE FRIENDS  ·  " + onlineFriends.size(), x + 16, onlineY, accent());
+            onlineY += 18;
+            for (String friend : onlineFriends) {
+                if (onlineY > b - 24) break;
+                text(c, friend, x + 20, onlineY, MUTED);
+                onlineY += 14;
+            }
+        }
+        text(c, notice.isEmpty() ? "Add a local name or send an online request when signed in." : notice, x + 16, b - 22, DIM);
     }
 
     private void drawWaypoints(DrawContext c) {
@@ -389,6 +526,8 @@ public final class AetherScreen extends Screen {
                 page = item;
                 input = "";
                 notice = "";
+                if (item.equals("Friends")) refreshOnlineFriends();
+                if (item.equals("Chat")) chatLines.clear();
                 return true;
             }
             navY += 45;
