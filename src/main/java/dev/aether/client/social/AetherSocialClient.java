@@ -35,6 +35,12 @@ public final class AetherSocialClient {
                 || uri.getHost() == null || uri.getUserInfo() != null) {
             throw new IllegalArgumentException("Use a valid http:// or https:// server URL");
         }
+        boolean localHttp = "http".equalsIgnoreCase(uri.getScheme())
+                && (uri.getHost().equalsIgnoreCase("localhost")
+                || uri.getHost().equals("127.0.0.1") || uri.getHost().equals("::1"));
+        if ("http".equalsIgnoreCase(uri.getScheme()) && !localHttp) {
+            throw new IllegalArgumentException("Remote Aether servers must use HTTPS to protect your password and session token");
+        }
         if (!normalized.equals(baseUrl)) {
             baseUrl = normalized;
             token = null;
