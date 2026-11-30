@@ -20,16 +20,14 @@ public final class AetherHud {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client.player == null || client.world == null || client.options.hudHidden) return;
 
-        int x = 8 + AetherConfig.getInt("hud.live.x", 0);
-        int y = 8 + AetherConfig.getInt("hud.live.y", 0);
+        int hudX = 8 + AetherConfig.getInt("hud.preview.x", 24);
+        int hudY = 8 + AetherConfig.getInt("hud.preview.y", 24);
+        int coordsX = 8 + AetherConfig.getInt("hud.coordinates.x", 360);
+        int coordsY = 8 + AetherConfig.getInt("hud.coordinates.y", 24);
+
         if (ModuleManager.isEnabled("fps_counter")) {
-            line(context, "FPS: " + client.getCurrentFps(), x, y, 0xFF9C8BFF);
-            y += 12;
-        }
-        if (ModuleManager.isEnabled("coordinates")) {
-            var pos = client.player.getBlockPos();
-            line(context, "XYZ: " + pos.getX() + " " + pos.getY() + " " + pos.getZ(), x, y, 0xFFFFFFFF);
-            y += 12;
+            line(context, "FPS: " + client.getCurrentFps(), hudX, hudY, 0xFF9C8BFF);
+            hudY += 12;
         }
         if (ModuleManager.isEnabled("keystrokes")) {
             boolean forward = client.options.forwardKey.isPressed();
@@ -42,8 +40,8 @@ public final class AetherHud {
                     + (back ? "[S]" : " S ") + " "
                     + (right ? "[D]" : " D ") + " "
                     + (jump ? "[SPACE]" : " SPACE ");
-            line(context, keys, x, y, 0xFF66D6CE);
-            y += 14;
+            line(context, keys, hudX, hudY, 0xFF66D6CE);
+            hudY += 14;
         }
         if (ModuleManager.isEnabled("armor_status")) {
             EquipmentSlot[] slots = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
@@ -51,15 +49,20 @@ public final class AetherHud {
             for (int index = 0; index < slots.length; index++) {
                 ItemStack stack = client.player.getEquippedStack(slots[index]);
                 if (stack.isEmpty()) {
-                    line(context, labels[index] + ": empty", x, y, 0xFFB6C0D0);
+                    line(context, labels[index] + ": empty", hudX, hudY, 0xFFB6C0D0);
                 } else {
                     int remaining = stack.getMaxDamage() <= 0 ? 100
                             : Math.round(100.0f * (stack.getMaxDamage() - stack.getDamage()) / stack.getMaxDamage());
                     line(context, labels[index] + ": " + stack.getName().getString() + " (" + remaining + "%)",
-                            x, y, remaining <= 20 ? 0xFFFF8585 : 0xFFFFFFFF);
+                            hudX, hudY, remaining <= 20 ? 0xFFFF8585 : 0xFFFFFFFF);
                 }
-                y += 12;
+                hudY += 12;
             }
+        }
+        if (ModuleManager.isEnabled("coordinates")) {
+            var pos = client.player.getBlockPos();
+            line(context, "XYZ: " + pos.getX() + " " + pos.getY() + " " + pos.getZ(),
+                    coordsX, coordsY, 0xFFFFFFFF);
         }
     }
 
