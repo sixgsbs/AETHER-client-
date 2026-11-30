@@ -62,6 +62,8 @@ jobs:
           curl -fsS http://127.0.0.1:8765/api/friends -H "Authorization: Bearer $BT" | jq -e '.friends[] | select(.username == "aether_test_a" and .online == true and .server == "Test Server")'
           curl -fsS -X DELETE http://127.0.0.1:8765/api/friends/aether_test_b -H "Authorization: Bearer $AT" | jq -e '.ok == true'
           curl -fsS http://127.0.0.1:8765/api/waypoints -H "Authorization: Bearer $BT" | jq -e --arg id "$WAYPOINT_ID" '([.waypoints[] | select(.id == $id)] | length) == 0'
+          curl -fsS -X POST http://127.0.0.1:8765/api/logout -H "Authorization: Bearer $AT" | jq -e '.ok == true'
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8765/api/friends -H "Authorization: Bearer $AT")" = "401"
       - name: Upload server distribution
         uses: actions/upload-artifact@v4
         with:
