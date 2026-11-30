@@ -16,16 +16,35 @@ import org.lwjgl.glfw.GLFW;
 import java.util.List;
 
 public final class AetherScreen extends Screen {
-    private static final int BG = 0xF0181D29, SIDE = 0xFF121824, CARD = 0xFF202838;
-    private static final int TEXT = 0xFFF1F5FB, MUTED = 0xFF9AA8BC;
-    private static final int VIOLET = 0xFF8B7CFF, AQUA = 0xFF43B9C8;
+    private static final int BACKDROP = 0xE9090D15;
+    private static final int PANEL = 0xFF111722;
+    private static final int SIDEBAR = 0xFF0D131D;
+    private static final int SURFACE = 0xFF171F2C;
+    private static final int SURFACE_HOVER = 0xFF202C3C;
+    private static final int BORDER = 0xFF293548;
+    private static final int WHITE = 0xFFF2F5FC;
+    private static final int MUTED = 0xFF91A0B5;
+    private static final int DIM = 0xFF66758A;
+    private static final int VIOLET = 0xFF927BFF;
+    private static final int AQUA = 0xFF45C7CF;
+    private static final int GREEN = 0xFF55D6A1;
+    private static final int RED = 0xFFFF8294;
+
     private static final String[] PAGES = {"Overview", "Modules", "HUD Editor", "Friends", "Waypoints", "Settings"};
+    private static final String[] PAGE_MARKS = {"⌂", "◈", "▦", "♧", "⌖", "⚙"};
     private static final String[] CATEGORIES = {"All", "Visual", "Utility", "Interface"};
-    private String page = "Overview", category = "All", input = "", notice = "";
+
+    private String page = "Overview";
+    private String category = "All";
+    private String input = "";
+    private String notice = "";
     private int hudX = 24, hudY = 24, coordsX = 360, coordsY = 24;
     private boolean dragging;
     private int dragWidget, dragStartX, dragStartY;
     private double dragMouseX, dragMouseY;
+
+    private int panelLeft, panelTop, panelWidth, panelHeight, sidebarWidth;
+    private int contentLeft, contentRight, contentTop, contentBottom;
 
     public AetherScreen() {
         super(Text.literal("Aether Client"));
@@ -35,199 +54,515 @@ public final class AetherScreen extends Screen {
         coordsY = AetherConfig.getInt("hud.coordinates.y", 24);
     }
 
-    @Override public boolean shouldPause() { return false; }
+    @Override
+    public boolean shouldPause() {
+        return false;
+    }
 
     @Override
-    public void render(DrawContext c, int mouseX, int mouseY, float delta) {
-        renderBackground(c, mouseX, mouseY, delta);
-        int pw = Math.min(760, width - 24), ph = Math.min(470, height - 24);
-        int l = (width - pw) / 2, t = (height - ph) / 2, r = l + pw, b = t + ph;
-        int sw = Math.min(184, Math.max(130, pw / 4));
-        c.fill(l, t, r, b, BG); c.fill(l, t, l + sw, b, SIDE);
-        c.fill(l + sw, t, l + sw + 1, b, 0xFF30394A);
-        c.fill(l + 18, t + 18, l + 48, t + 48, accent());
-        txt(c, "A", l + 28, t + 25, 0xFFFFFFFF);
-        txt(c, "AETHER", l + 58, t + 19, TEXT); txt(c, "CLIENT", l + 59, t + 33, MUTED);
-        txt(c, "YOUR GAME. YOUR STYLE.", l + 20, t + 67, MUTED);
-        int ny = t + 104;
-        for (String p : PAGES) {
-            boolean active = page.equals(p);
-            if (active) { c.fill(l + 12, ny - 4, l + sw - 12, ny + 25, 0xFF2B2B49); c.fill(l + 12, ny - 4, l + 15, ny + 25, accent()); }
-            txt(c, p, l + 26, ny + 4, active ? TEXT : MUTED); ny += 36;
+    public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+        renderBackground(context, mouseX, mouseY, delta);
+        context.fill(0, 0, width, height, BACKDROP);
+
+        panelWidth = Math.min(900, width - 28);
+        panelHeight = Math.min(590, height - 28);
+        panelLeft = (width - panelWidth) / 2;
+        panelTop = (height - panelHeight) / 2;
+        sidebarWidth = Math.max(142, Math.min(190, panelWidth / 5));
+        contentLeft = panelLeft + sidebarWidth + 28;
+        contentRight = panelLeft + panelWidth - 26;
+        contentTop = panelTop + 82;
+        contentBottom = panelTop + panelHeight - 24;
+
+        // Panel shadow, shell, sidebar and top bar.
+        context.fill(panelLeft - 3, panelTop - 3, panelLeft + panelWidth + 3, panelTop + panelHeight + 3, 0x55000000);
+        context.fill(panelLeft, panelTop, panelLeft + panelWidth, panelTop + panelHeight, PANEL);
+        context.fill(panelLeft, panelTop, panelLeft + sidebarWidth, panelTop + panelHeight, SIDEBAR);
+        context.fill(panelLeft + sidebarWidth, panelTop, panelLeft + sidebarWidth + 1, panelTop + panelHeight, BORDER);
+        context.fill(panelLeft + sidebarWidth + 1, panelTop + 62, panelLeft + panelWidth, panelTop + 63, BORDER);
+
+        drawBrand(context);
+        drawNavigation(context, mouseX, mouseY);
+        drawProfileFooter(context);
+        drawTopBar(context);
+        drawPage(context, mouseX, mouseY);
+        super.render(context, mouseX, mouseY, delta);
+    }
+
+    private void drawBrand(DrawContext c) {
+        int x = panelLeft + 20, y = panelTop + 20;
+        c.fill(x, y, x + 34, y + 34, accent());
+        c.fill(x + 5, y + 5, x + 29, y + 29, 0xFF151B29);
+        text(c, "A", x + 13, y + 10, WHITE);
+        text(c, "AETHER", x + 44, y + 3, WHITE);
+        text(c, "CLIENT", x + 45, y + 19, MUTED);
+        text(c, "MINECRAFT  /  FABRIC", panelLeft + 20, panelTop + 70, DIM);
+    }
+
+    private void drawNavigation(DrawContext c, int mx, int my) {
+        text(c, "WORKSPACE", panelLeft + 20, panelTop + 105, DIM);
+        int y = panelTop + 128;
+        for (int i = 0; i < PAGES.length; i++) {
+            String item = PAGES[i];
+            boolean active = page.equals(item);
+            boolean hovered = inside(mx, my, panelLeft + 12, y, panelLeft + sidebarWidth - 12, y + 39);
+            if (active) {
+                c.fill(panelLeft + 12, y, panelLeft + sidebarWidth - 12, y + 39, 0xFF292544);
+                c.fill(panelLeft + 12, y + 7, panelLeft + 15, y + 32, accent());
+            } else if (hovered) {
+                c.fill(panelLeft + 12, y, panelLeft + sidebarWidth - 12, y + 39, SURFACE);
+            }
+            c.fill(panelLeft + 25, y + 9, panelLeft + 47, y + 30, active ? accent() : 0xFF29364A);
+            text(c, PAGE_MARKS[i], panelLeft + 31, y + 13, active ? 0xFF151B29 : MUTED);
+            text(c, item, panelLeft + 57, y + 14, active ? WHITE : MUTED);
+            y += 45;
         }
-        c.fill(l + 16, b - 42, l + sw - 16, b - 41, 0xFF30394A);
-        txt(c, "Aether 0.1.4", l + 20, b - 30, MUTED);
-        int x = l + sw + 24, y = t + 24, rr = r - 24, bot = b - 20;
+        int lineY = panelTop + panelHeight - 68;
+        c.fill(panelLeft + 18, lineY, panelLeft + sidebarWidth - 18, lineY + 1, BORDER);
+        text(c, "BUILD  0.1.4", panelLeft + 20, lineY + 14, MUTED);
+        text(c, "LOCAL CLIENT", panelLeft + 20, lineY + 31, DIM);
+    }
+
+    private void drawProfileFooter(DrawContext c) {
+        int y = panelTop + panelHeight - 31;
+        c.fill(panelLeft + 21, y - 4, panelLeft + 29, y + 4, GREEN);
+        text(c, "Client loaded", panelLeft + 38, y - 3, MUTED);
+    }
+
+    private void drawTopBar(DrawContext c) {
+        text(c, "AETHER  /  " + page.toUpperCase(), contentLeft, panelTop + 25, MUTED);
+        int pillX = panelLeft + panelWidth - 145;
+        c.fill(pillX, panelTop + 19, pillX + 112, panelTop + 43, 0xFF172B2A);
+        c.fill(pillX + 9, panelTop + 27, pillX + 15, panelTop + 33, GREEN);
+        text(c, "CLIENT READY", pillX + 22, panelTop + 27, GREEN);
+        text(c, "×", panelLeft + panelWidth - 23, panelTop + 24, MUTED);
+    }
+
+    private void drawPage(DrawContext c, int mx, int my) {
         switch (page) {
-            case "Modules" -> drawModules(c, x, y, rr, bot, mouseX, mouseY);
-            case "HUD Editor" -> drawHud(c, x, y, rr, bot);
-            case "Friends" -> drawFriends(c, x, y, rr, bot);
-            case "Waypoints" -> drawWaypoints(c, x, y, rr, bot);
-            case "Settings" -> drawSettings(c, x, y, rr, bot);
-            default -> drawOverview(c, x, y, rr, bot);
+            case "Modules" -> drawModules(c, mx, my);
+            case "HUD Editor" -> drawHud(c);
+            case "Friends" -> drawFriends(c);
+            case "Waypoints" -> drawWaypoints(c);
+            case "Settings" -> drawSettings(c, mx, my);
+            default -> drawOverview(c);
         }
-        super.render(c, mouseX, mouseY, delta);
     }
 
-    private void drawOverview(DrawContext c, int x, int y, int r, int b) {
-        txt(c, "Welcome to Aether", x, y, TEXT); txt(c, "A cleaner way to make Minecraft yours.", x, y + 18, MUTED);
-        card(c, x, y + 48, r, y + 145); txt(c, "YOUR CLIENT. YOUR COMMUNITY.", x + 16, y + 65, accent());
-        txt(c, "Customize your interface and organize your HUD.", x + 16, y + 90, TEXT);
-        txt(c, "Friends and waypoints are stored locally on this device.", x + 16, y + 110, MUTED);
-        card(c, x, y + 158, r, b - 8); txt(c, "QUICK START", x + 16, y + 176, accent());
-        txt(c, "Right Shift opens this menu. Use the sidebar to explore.", x + 16, y + 202, TEXT);
-        txt(c, ModuleManager.enabledCount() + " module preferences enabled", x + 16, y + 226, MUTED);
-        txt(c, "Note: module toggles are preferences; gameplay effects are not implemented yet.", x + 16, y + 250, MUTED);
+    private void drawOverview(DrawContext c) {
+        heading(c, "Welcome back.", "A focused control panel for your Minecraft setup.");
+        int gap = 12;
+        int total = contentRight - contentLeft;
+        int cardW = (total - gap * 2) / 3;
+        int y = contentTop + 61;
+        statCard(c, contentLeft, y, cardW, "MODULES", String.valueOf(ModuleManager.getModules().size()), "Available controls", accent());
+        statCard(c, contentLeft + cardW + gap, y, cardW, "ENABLED", String.valueOf(ModuleManager.enabledCount()), "Saved preferences", GREEN);
+        statCard(c, contentLeft + (cardW + gap) * 2, y, cardW, "WAYPOINTS", String.valueOf(AetherDataStore.waypoints().size()), "Saved on this device", AQUA);
+
+        int heroY = y + 91;
+        int heroH = Math.max(110, contentBottom - heroY - 100);
+        card(c, contentLeft, heroY, contentRight, heroY + heroH);
+        c.fill(contentLeft, heroY, contentLeft + 4, heroY + heroH, accent());
+        text(c, "MAKE THE CLIENT YOURS", contentLeft + 20, heroY + 19, accent());
+        text(c, "A cleaner space to tune your experience.", contentLeft + 20, heroY + 45, WHITE);
+        text(c, "Choose a section from the sidebar to get started.", contentLeft + 20, heroY + 67, MUTED);
+        int chipY = heroY + heroH - 37;
+        chip(c, contentLeft + 20, chipY, "RIGHT SHIFT", "Open menu");
+        chip(c, contentLeft + 137, chipY, "ESC", "Close menu");
+
+        int noteY = contentBottom - 72;
+        text(c, "PROJECT STATUS", contentLeft, noteY, MUTED);
+        text(c, "This is an early foundation build. Module switches currently save preferences only.", contentLeft, noteY + 20, DIM);
+        text(c, "Friends and waypoints are local; online services and a live HUD are not implemented.", contentLeft, noteY + 37, DIM);
     }
 
-    private void drawModules(DrawContext c, int x, int y, int r, int b, int mx, int my) {
-        txt(c, "Modules", x, y, TEXT); txt(c, "Saved module preferences", x, y + 18, MUTED);
-        int tx = x, ty = y + 44;
+    private void drawModules(DrawContext c, int mx, int my) {
+        heading(c, "Modules", "Browse client controls. Current switches store preferences only.");
+        int y = contentTop + 55;
+        int x = contentLeft;
         for (String cat : CATEGORIES) {
-            int w = cat.equals("Interface") ? 76 : cat.equals("Utility") ? 66 : 56;
-            c.fill(tx, ty, tx + w, ty + 24, category.equals(cat) ? 0xFF343052 : CARD);
-            txt(c, cat, tx + 5, ty + 7, category.equals(cat) ? accent() : MUTED); tx += w + 7;
+            int w = categoryWidth(cat);
+            boolean active = category.equals(cat);
+            c.fill(x, y, x + w, y + 27, active ? 0xFF30294E : SURFACE);
+            if (active) c.fill(x, y + 25, x + w, y + 27, accent());
+            text(c, cat, x + 10, y + 9, active ? WHITE : MUTED);
+            x += w + 8;
         }
-        int cw = (r - x - 12) / 2, rowY = ty + 34, shown = 0;
-        for (ClientModule m : ModuleManager.getModules()) {
-            if (!category.equals("All") && !category.equals(m.category())) continue;
-            int col = shown % 2, row = shown / 2, cx = x + col * (cw + 12), cy = rowY + row * 62;
-            if (cy + 54 > b - 24) break;
-            boolean on = ModuleManager.isEnabled(m);
-            c.fill(cx, cy, cx + cw, cy + 54, inside(mx, my, cx, cy, cx + cw, cy + 54) ? 0xFF29364A : CARD);
-            txt(c, m.name(), cx + 10, cy + 9, TEXT); txt(c, m.category(), cx + 10, cy + 28, MUTED);
-            c.fill(cx + cw - 38, cy + 12, cx + cw - 10, cy + 28, on ? accent() : 0xFF465064);
-            c.fill(cx + cw - (on ? 22 : 36), cy + 14, cx + cw - (on ? 12 : 24), cy + 26, 0xFFFFFFFF);
+        int gridY = y + 42;
+        int gap = 12;
+        int available = contentRight - contentLeft;
+        int columns = available >= 520 ? 2 : 1;
+        int cardW = (available - gap * (columns - 1)) / columns;
+        int cardH = 78;
+        int shown = 0;
+        for (ClientModule module : ModuleManager.getModules()) {
+            if (!category.equals("All") && !category.equals(module.category())) continue;
+            int col = shown % columns;
+            int row = shown / columns;
+            int cx = contentLeft + col * (cardW + gap);
+            int cy = gridY + row * (cardH + 10);
+            if (cy + cardH > contentBottom - 24) break;
+            boolean enabled = ModuleManager.isEnabled(module);
+            boolean hover = inside(mx, my, cx, cy, cx + cardW, cy + cardH);
+            card(c, cx, cy, cx + cardW, cy + cardH, hover);
+            c.fill(cx + 13, cy + 14, cx + 37, cy + 38, enabled ? accent() : 0xFF2B394B);
+            text(c, module.name().substring(0, 1), cx + 21, cy + 22, enabled ? 0xFF151B29 : MUTED);
+            text(c, module.name(), cx + 48, cy + 13, WHITE);
+            text(c, module.description(), cx + 48, cy + 32, MUTED);
+            text(c, module.category().toUpperCase(), cx + 48, cy + 55, DIM);
+            int sx = cx + cardW - 48;
+            c.fill(sx, cy + 17, sx + 34, cy + 35, enabled ? accent() : 0xFF354257);
+            c.fill(enabled ? sx + 19 : sx + 3, cy + 20, enabled ? sx + 31 : sx + 15, cy + 32, WHITE);
             shown++;
         }
-        txt(c, "These toggles currently save preferences only; they do not change gameplay.", x, b - 8, MUTED);
+        text(c, "These are preference toggles, not active gameplay features yet.", contentLeft, contentBottom - 8, DIM);
     }
 
-    private void drawHud(DrawContext c, int x, int y, int r, int b) {
-        txt(c, "HUD Editor", x, y, TEXT); txt(c, "Drag the preview cards to arrange them.", x, y + 18, MUTED);
-        card(c, x, y + 48, r, b - 8); int px = x + 12, py = y + 62, pr = r - 12, pb = b - 20;
-        c.fill(px, py, pr, pb, 0xFF111722);
-        int wx = Math.max(px, Math.min(pr - 154, px + hudX)), wy = Math.max(py, Math.min(pb - 42, py + hudY));
-        c.fill(wx, wy, wx + 146, wy + 34, 0xDD202B3B); txt(c, "AETHER  •  " + MinecraftClient.getInstance().getCurrentFps() + " FPS", wx + 8, wy + 12, TEXT);
-        int cx = Math.max(px, Math.min(pr - 118, px + coordsX)), cy = Math.max(py, Math.min(pb - 54, py + coordsY));
-        c.fill(cx, cy, cx + 110, cy + 48, 0xAA202B3B); txt(c, "XYZ", cx + 10, cy + 8, accent());
+    private void drawHud(DrawContext c) {
+        heading(c, "HUD Editor", "Arrange preview widgets. This editor is not a live in-game overlay.");
+        int x = contentLeft, y = contentTop + 54, r = contentRight, b = contentBottom - 12;
+        card(c, x, y, r, b);
+        int px = x + 12, py = y + 12, pr = r - 12, pb = b - 12;
+        c.fill(px, py, pr, pb, 0xFF0A1019);
+        c.fill(px, py, pr, py + 1, BORDER);
+        c.fill(px, pb - 1, pr, pb, BORDER);
+        int wx = Math.max(px, Math.min(pr - 154, px + hudX));
+        int wy = Math.max(py, Math.min(pb - 42, py + hudY));
+        c.fill(wx, wy, wx + 146, wy + 34, 0xFF202D3E);
+        c.fill(wx, wy, wx + 3, wy + 34, accent());
+        text(c, "AETHER  •  " + MinecraftClient.getInstance().getCurrentFps() + " FPS", wx + 10, wy + 12, WHITE);
+        int cx = Math.max(px, Math.min(pr - 118, px + coordsX));
+        int cy = Math.max(py, Math.min(pb - 54, py + coordsY));
+        c.fill(cx, cy, cx + 110, cy + 48, 0xFF202D3E);
+        text(c, "COORDINATES", cx + 9, cy + 8, accent());
         var player = MinecraftClient.getInstance().player;
-        if (player != null) { var p = player.getBlockPos(); txt(c, p.getX() + " " + p.getY() + " " + p.getZ(), cx + 10, cy + 27, TEXT); }
-        else txt(c, "World coordinates", cx + 10, cy + 27, TEXT);
-        txt(c, "Preview only — not yet a live HUD overlay.", x, b - 8, MUTED);
+        if (player != null) {
+            var pos = player.getBlockPos();
+            text(c, pos.getX() + "  " + pos.getY() + "  " + pos.getZ(), cx + 9, cy + 27, WHITE);
+        } else {
+            text(c, "X   Y   Z", cx + 9, cy + 27, WHITE);
+        }
+        text(c, "DRAG THE WIDGETS TO REPOSITION", x + 14, b - 20, DIM);
     }
 
-    private void drawFriends(DrawContext c, int x, int y, int r, int b) {
-        txt(c, "Friends", x, y, TEXT); txt(c, "Local list only — online presence and private chat need a server.", x, y + 18, MUTED);
-        card(c, x, y + 48, r, b - 8); txt(c, "Minecraft username:", x + 14, y + 68, TEXT);
-        c.fill(x + 140, y + 62, r - 82, y + 88, 0xFF111722); txt(c, input.isEmpty() ? "Type username" : input, x + 147, y + 70, input.isEmpty() ? MUTED : TEXT);
-        c.fill(r - 72, y + 62, r - 12, y + 88, accent()); txt(c, "ADD", r - 56, y + 70, 0xFFFFFFFF);
-        txt(c, "FRIENDS  " + AetherDataStore.friends().size(), x + 14, y + 108, accent());
-        int ry = y + 132;
+    private void drawFriends(DrawContext c) {
+        heading(c, "Friends", "A local list for now. Online presence and private chat need an Aether service.");
+        int x = contentLeft, y = contentTop + 57, r = contentRight, b = contentBottom - 8;
+        card(c, x, y, r, b);
+        text(c, "ADD A FRIEND", x + 16, y + 17, MUTED);
+        drawInput(c, x + 16, y + 39, r - 116, input, "Minecraft username");
+        actionButton(c, r - 88, y + 39, r - 16, y + 67, "ADD", true);
+        text(c, "SAVED LOCALLY  ·  " + AetherDataStore.friends().size(), x + 16, y + 88, accent());
+        int ry = y + 111;
         for (String friend : AetherDataStore.friends()) {
-            if (ry + 24 > b - 34) break;
-            c.fill(x + 10, ry, r - 10, ry + 22, CARD); txt(c, friend + "  •  local", x + 20, ry + 7, TEXT);
-            txt(c, "REMOVE", r - 62, ry + 7, 0xFFFF9BA8); ry += 27;
+            if (ry + 36 > b - 40) break;
+            c.fill(x + 12, ry, r - 12, ry + 31, SURFACE);
+            c.fill(x + 22, ry + 7, x + 39, ry + 24, 0xFF2B394B);
+            text(c, friend.substring(0, 1).toUpperCase(), x + 28, ry + 12, WHITE);
+            text(c, friend, x + 50, ry + 11, WHITE);
+            text(c, "LOCAL ENTRY", x + 50, ry + 22, DIM);
+            text(c, "REMOVE", r - 65, ry + 12, RED);
+            ry += 38;
         }
-        txt(c, notice.isEmpty() ? "Press Enter or ADD to save a name." : notice, x + 14, b - 24, MUTED);
+        text(c, notice.isEmpty() ? "Press Enter to add. No messages are sent to other players." : notice, x + 16, b - 22, DIM);
     }
 
-    private void drawWaypoints(DrawContext c, int x, int y, int r, int b) {
-        txt(c, "Waypoints", x, y, TEXT); txt(c, "Save your current block coordinates locally.", x, y + 18, MUTED);
-        card(c, x, y + 48, r, b - 8); txt(c, "Waypoint name:", x + 14, y + 68, TEXT);
-        c.fill(x + 120, y + 62, r - 82, y + 88, 0xFF111722); txt(c, input.isEmpty() ? "Name this place" : input, x + 127, y + 70, input.isEmpty() ? MUTED : TEXT);
-        c.fill(r - 72, y + 62, r - 12, y + 88, accent()); txt(c, "SAVE", r - 56, y + 70, 0xFFFFFFFF);
-        txt(c, "SAVED LOCATIONS", x + 14, y + 108, accent()); int ry = y + 132;
+    private void drawWaypoints(DrawContext c) {
+        heading(c, "Waypoints", "Save named locations in this installation of Minecraft.");
+        int x = contentLeft, y = contentTop + 57, r = contentRight, b = contentBottom - 8;
+        card(c, x, y, r, b);
+        text(c, "NEW WAYPOINT", x + 16, y + 17, MUTED);
+        drawInput(c, x + 16, y + 39, r - 116, input, "Location name");
+        actionButton(c, r - 88, y + 39, r - 16, y + 67, "SAVE", true);
+        text(c, "SAVED LOCATIONS  ·  " + AetherDataStore.waypoints().size(), x + 16, y + 88, accent());
         List<String> points = AetherDataStore.waypoints();
+        int ry = y + 111;
         for (int i = 0; i < points.size(); i++) {
-            if (ry + 24 > b - 34) break;
-            c.fill(x + 10, ry, r - 10, ry + 22, CARD); txt(c, points.get(i), x + 18, ry + 7, TEXT);
-            txt(c, "DELETE", r - 62, ry + 7, 0xFFFF9BA8); ry += 27;
+            if (ry + 36 > b - 40) break;
+            c.fill(x + 12, ry, r - 12, ry + 31, SURFACE);
+            text(c, "⌖", x + 23, ry + 10, accent());
+            text(c, points.get(i), x + 47, ry + 11, WHITE);
+            text(c, "LOCAL COORDINATES", x + 47, ry + 22, DIM);
+            text(c, "DELETE", r - 65, ry + 12, RED);
+            ry += 38;
         }
-        txt(c, notice.isEmpty() ? "Press Enter or SAVE while in a world." : notice, x + 14, b - 24, MUTED);
+        text(c, notice.isEmpty() ? "Join a world, enter a name, then press Enter or SAVE." : notice, x + 16, b - 22, DIM);
     }
 
-    private void drawSettings(DrawContext c, int x, int y, int r, int b) {
-        txt(c, "Settings", x, y, TEXT); txt(c, "Customize the Aether interface.", x, y + 18, MUTED);
-        card(c, x, y + 48, r, b - 8); txt(c, "ACCENT COLOR", x + 16, y + 68, accent());
-        c.fill(x + 16, y + 98, x + 60, y + 130, VIOLET); c.fill(x + 72, y + 98, x + 116, y + 130, AQUA);
-        txt(c, AetherConfig.isAquaAccent() ? "Aqua selected" : "Violet selected", x + 16, y + 148, TEXT);
-        txt(c, "Click a swatch to change the accent color.", x + 16, y + 174, MUTED);
+    private void drawSettings(DrawContext c, int mx, int my) {
+        heading(c, "Settings", "Personalize the look of your Aether interface.");
+        int x = contentLeft, y = contentTop + 56, r = contentRight;
+        card(c, x, y, r, y + 164);
+        text(c, "ACCENT COLOR", x + 17, y + 18, WHITE);
+        text(c, "Choose the highlight used throughout the client.", x + 17, y + 39, MUTED);
+        int swatchY = y + 69;
+        c.fill(x + 17, swatchY, x + 65, swatchY + 42, VIOLET);
+        c.fill(x + 73, swatchY, x + 121, swatchY + 42, AQUA);
+        if (!AetherConfig.isAquaAccent()) outline(c, x + 15, swatchY - 2, x + 67, swatchY + 44, WHITE);
+        else outline(c, x + 71, swatchY - 2, x + 123, swatchY + 44, WHITE);
+        text(c, AetherConfig.isAquaAccent() ? "Aqua selected" : "Violet selected", x + 17, y + 126, accent());
+        card(c, x, y + 178, r, y + 274);
+        text(c, "ABOUT THIS BUILD", x + 17, y + 196, WHITE);
+        text(c, "Aether Client 0.1.4  ·  Fabric  ·  Minecraft 1.21.11", x + 17, y + 220, MUTED);
+        text(c, "Early foundation build. Some pages are local previews only.", x + 17, y + 242, DIM);
     }
 
-    private void card(DrawContext c, int x1, int y1, int x2, int y2) { c.fill(x1, y1, x2, y2, CARD); }
-    private void txt(DrawContext c, String s, int x, int y, int color) { c.drawTextWithShadow(textRenderer, Text.literal(s), x, y, color); }
-    private int accent() { return AetherConfig.isAquaAccent() ? AQUA : VIOLET; }
-    private boolean inside(double mx, double my, int x1, int y1, int x2, int y2) { return mx >= x1 && mx <= x2 && my >= y1 && my <= y2; }
+    private void heading(DrawContext c, String title, String subtitle) {
+        text(c, title, contentLeft, contentTop, WHITE);
+        text(c, subtitle, contentLeft, contentTop + 22, MUTED);
+    }
+
+    private void statCard(DrawContext c, int x, int y, int w, String label, String value, String caption, int color) {
+        card(c, x, y, x + w, y + 78);
+        c.fill(x + 13, y + 13, x + 16, y + 36, color);
+        text(c, label, x + 25, y + 13, MUTED);
+        text(c, value, x + 25, y + 30, WHITE);
+        text(c, caption, x + 25, y + 59, DIM);
+    }
+
+    private void chip(DrawContext c, int x, int y, String key, String description) {
+        c.fill(x, y, x + 108, y + 22, SURFACE);
+        text(c, key, x + 7, y + 7, WHITE);
+        text(c, description, x + 7, y + 34, DIM);
+    }
+
+    private void drawInput(DrawContext c, int x, int y, int right, String value, String hint) {
+        c.fill(x, y, right, y + 29, 0xFF0C121C);
+        outline(c, x, y, right, y + 29, BORDER);
+        text(c, value.isEmpty() ? hint : value, x + 10, y + 10, value.isEmpty() ? DIM : WHITE);
+        if (!value.isEmpty()) c.fill(right - 12, y + 9, right - 10, y + 20, accent());
+    }
+
+    private void actionButton(DrawContext c, int x, int y, int r, int b, String label, boolean primary) {
+        c.fill(x, y, r, b, primary ? accent() : SURFACE);
+        text(c, label, x + (r - x - textRenderer.getWidth(label)) / 2, y + 10, primary ? 0xFF111722 : WHITE);
+    }
+
+    private void card(DrawContext c, int x, int y, int r, int b) {
+        card(c, x, y, r, b, false);
+    }
+
+    private void card(DrawContext c, int x, int y, int r, int b, boolean hover) {
+        c.fill(x, y, r, b, hover ? SURFACE_HOVER : SURFACE);
+        outline(c, x, y, r, b, BORDER);
+    }
+
+    private void outline(DrawContext c, int x, int y, int r, int b, int color) {
+        c.fill(x, y, r, y + 1, color);
+        c.fill(x, b - 1, r, b, color);
+        c.fill(x, y, x + 1, b, color);
+        c.fill(r - 1, y, r, b, color);
+    }
+
+    private void text(DrawContext c, String value, int x, int y, int color) {
+        c.drawTextWithShadow(textRenderer, Text.literal(value), x, y, color);
+    }
+
+    private int accent() {
+        return AetherConfig.isAquaAccent() ? AQUA : VIOLET;
+    }
+
+    private int categoryWidth(String value) {
+        return switch (value) {
+            case "Interface" -> 83;
+            case "Utility" -> 70;
+            default -> 57;
+        };
+    }
+
+    private boolean inside(double mx, double my, int x, int y, int r, int b) {
+        return mx >= x && mx <= r && my >= y && my <= b;
+    }
 
     @Override
     public boolean mouseClicked(Click click, boolean doubled) {
-        double mx = click.x(), my = click.y(); if (click.button() != 0) return super.mouseClicked(click, doubled);
-        int pw = Math.min(760, width - 24), ph = Math.min(470, height - 24), l = (width - pw) / 2, t = (height - ph) / 2;
-        int sw = Math.min(184, Math.max(130, pw / 4)), ny = t + 104;
-        for (String p : PAGES) { if (inside(mx, my, l + 12, ny - 4, l + sw - 12, ny + 25)) { page = p; input = ""; notice = ""; return true; } ny += 36; }
-        int x = l + sw + 24, y = t + 24, r = l + pw - 24;
+        double mx = click.x(), my = click.y();
+        if (click.button() != 0) return super.mouseClicked(click, doubled);
+        if (inside(mx, my, panelLeft + panelWidth - 35, panelTop + 12, panelLeft + panelWidth, panelTop + 54)) {
+            close();
+            return true;
+        }
+
+        int navY = panelTop + 128;
+        for (String item : PAGES) {
+            if (inside(mx, my, panelLeft + 12, navY, panelLeft + sidebarWidth - 12, navY + 39)) {
+                page = item;
+                input = "";
+                notice = "";
+                return true;
+            }
+            navY += 45;
+        }
+
+        int y = contentTop + 55;
         if (page.equals("Modules")) {
-            int tx = x, ty = y + 44;
-            for (String cat : CATEGORIES) { int w = cat.equals("Interface") ? 76 : cat.equals("Utility") ? 66 : 56; if (inside(mx, my, tx, ty, tx + w, ty + 24)) { category = cat; return true; } tx += w + 7; }
-            int cw = (r - x - 12) / 2, rowY = ty + 34, shown = 0;
-            for (ClientModule m : ModuleManager.getModules()) { if (!category.equals("All") && !category.equals(m.category())) continue; int col = shown % 2, row = shown / 2, cx = x + col * (cw + 12), cy = rowY + row * 62; if (cy + 54 > t + ph - 20) break; if (inside(mx, my, cx, cy, cx + cw, cy + 54)) { ModuleManager.setEnabled(m, !ModuleManager.isEnabled(m)); return true; } shown++; }
+            int x = contentLeft;
+            for (String cat : CATEGORIES) {
+                int w = categoryWidth(cat);
+                if (inside(mx, my, x, y, x + w, y + 27)) {
+                    category = cat;
+                    return true;
+                }
+                x += w + 8;
+            }
+            int gap = 12, available = contentRight - contentLeft;
+            int columns = available >= 520 ? 2 : 1;
+            int cardW = (available - gap * (columns - 1)) / columns;
+            int gridY = y + 42, shown = 0;
+            for (ClientModule module : ModuleManager.getModules()) {
+                if (!category.equals("All") && !category.equals(module.category())) continue;
+                int col = shown % columns, row = shown / columns;
+                int cx = contentLeft + col * (cardW + gap), cy = gridY + row * 88;
+                if (cy + 78 > contentBottom - 24) break;
+                if (inside(mx, my, cx, cy, cx + cardW, cy + 78)) {
+                    ModuleManager.setEnabled(module, !ModuleManager.isEnabled(module));
+                    return true;
+                }
+                shown++;
+            }
         }
+
         if (page.equals("Friends") || page.equals("Waypoints")) {
-            if (inside(mx, my, r - 76, y + 58, r, y + 94)) { performPrimaryAction(); return true; }
-            int ry = y + 132;
-            if (page.equals("Friends")) { for (String f : AetherDataStore.friends()) { if (inside(mx, my, r - 68, ry - 4, r, ry + 24)) { notice = AetherDataStore.removeFriend(f) ? "Friend removed." : "Could not remove friend."; return true; } ry += 27; } }
-            else { List<String> pts = AetherDataStore.waypoints(); for (int i = 0; i < pts.size(); i++) { if (inside(mx, my, r - 68, ry - 4, r, ry + 24)) { notice = AetherDataStore.removeWaypoint(i) ? "Waypoint deleted." : "Could not delete waypoint."; return true; } ry += 27; } }
+            int right = contentRight;
+            int actionY = contentTop + 96;
+            if (inside(mx, my, right - 88, actionY, right - 16, actionY + 28)) {
+                performPrimaryAction();
+                return true;
+            }
+            int rowY = contentTop + 168;
+            if (page.equals("Friends")) {
+                for (String friend : AetherDataStore.friends()) {
+                    if (inside(mx, my, right - 78, rowY, right - 12, rowY + 31)) {
+                        notice = AetherDataStore.removeFriend(friend) ? "Friend removed from this device." : "Could not remove friend.";
+                        return true;
+                    }
+                    rowY += 38;
+                }
+            } else {
+                List<String> points = AetherDataStore.waypoints();
+                for (int i = 0; i < points.size(); i++) {
+                    if (inside(mx, my, right - 78, rowY, right - 12, rowY + 31)) {
+                        notice = AetherDataStore.removeWaypoint(i) ? "Waypoint deleted." : "Could not delete waypoint.";
+                        return true;
+                    }
+                    rowY += 38;
+                }
+            }
         }
-        if (page.equals("Settings")) { if (inside(mx, my, x + 12, y + 94, x + 130, y + 134)) { AetherConfig.setAquaAccent(!AetherConfig.isAquaAccent()); return true; } }
+
+        if (page.equals("Settings")) {
+            int x = contentLeft, y0 = contentTop + 125;
+            if (inside(mx, my, x + 15, y0 - 56, x + 68, y0 - 12)) {
+                AetherConfig.setAquaAccent(false);
+                return true;
+            }
+            if (inside(mx, my, x + 71, y0 - 56, x + 124, y0 - 12)) {
+                AetherConfig.setAquaAccent(true);
+                return true;
+            }
+        }
+
         if (page.equals("HUD Editor")) {
-            int px = x + 12, py = y + 62, pr = r - 12, pb = t + ph - 20;
-            int wx = Math.max(px, Math.min(pr - 154, px + hudX)), wy = Math.max(py, Math.min(pb - 42, py + hudY));
-            int cx = Math.max(px, Math.min(pr - 118, px + coordsX)), cy = Math.max(py, Math.min(pb - 54, py + coordsY));
-            if (inside(mx, my, wx, wy, wx + 146, wy + 34)) { startDrag(1, hudX, hudY, mx, my); return true; }
-            if (inside(mx, my, cx, cy, cx + 110, cy + 48)) { startDrag(2, coordsX, coordsY, mx, my); return true; }
+            int x = contentLeft, y0 = contentTop + 54, r = contentRight, b = contentBottom - 12;
+            int px = x + 12, py = y0 + 12, pr = r - 12, pb = b - 12;
+            int wx = Math.max(px, Math.min(pr - 154, px + hudX));
+            int wy = Math.max(py, Math.min(pb - 42, py + hudY));
+            int cx = Math.max(px, Math.min(pr - 118, px + coordsX));
+            int cy = Math.max(py, Math.min(pb - 54, py + coordsY));
+            if (inside(mx, my, wx, wy, wx + 146, wy + 34)) {
+                startDrag(1, hudX, hudY, mx, my);
+                return true;
+            }
+            if (inside(mx, my, cx, cy, cx + 110, cy + 48)) {
+                startDrag(2, coordsX, coordsY, mx, my);
+                return true;
+            }
         }
         return super.mouseClicked(click, doubled);
     }
 
-    private void startDrag(int widget, int sx, int sy, double mx, double my) { dragging = true; dragWidget = widget; dragStartX = sx; dragStartY = sy; dragMouseX = mx; dragMouseY = my; }
-
-    @Override public boolean charTyped(CharInput in) {
-        int cp = in.codepoint();
-        if ((page.equals("Friends") || page.equals("Waypoints")) && in.isValidChar() && !Character.isISOControl(cp) && input.codePointCount(0, input.length()) < 32) { input += new String(Character.toChars(cp)); return true; }
-        return super.charTyped(in);
+    private void startDrag(int widget, int sx, int sy, double mx, double my) {
+        dragging = true;
+        dragWidget = widget;
+        dragStartX = sx;
+        dragStartY = sy;
+        dragMouseX = mx;
+        dragMouseY = my;
     }
 
-    @Override public boolean keyPressed(KeyInput in) {
-        if ((page.equals("Friends") || page.equals("Waypoints")) && in.key() == GLFW.GLFW_KEY_BACKSPACE && !input.isEmpty()) { input = input.substring(0, input.offsetByCodePoints(input.length(), -1)); return true; }
-        if ((page.equals("Friends") || page.equals("Waypoints")) && in.key() == GLFW.GLFW_KEY_ENTER) { performPrimaryAction(); return true; }
-        return super.keyPressed(in);
+    @Override
+    public boolean charTyped(CharInput inputEvent) {
+        int cp = inputEvent.codepoint();
+        if ((page.equals("Friends") || page.equals("Waypoints")) && inputEvent.isValidChar()
+                && !Character.isISOControl(cp) && input.codePointCount(0, input.length()) < 32) {
+            input += new String(Character.toChars(cp));
+            return true;
+        }
+        return super.charTyped(inputEvent);
+    }
+
+    @Override
+    public boolean keyPressed(KeyInput inputEvent) {
+        if ((page.equals("Friends") || page.equals("Waypoints"))
+                && inputEvent.key() == GLFW.GLFW_KEY_BACKSPACE && !input.isEmpty()) {
+            input = input.substring(0, input.offsetByCodePoints(input.length(), -1));
+            return true;
+        }
+        if ((page.equals("Friends") || page.equals("Waypoints"))
+                && inputEvent.key() == GLFW.GLFW_KEY_ENTER) {
+            performPrimaryAction();
+            return true;
+        }
+        return super.keyPressed(inputEvent);
     }
 
     private void performPrimaryAction() {
-        if (page.equals("Friends")) notice = AetherDataStore.addFriend(input) ? "Added to local friends." : "Invalid, duplicate, full list, or save error.";
-        else if (page.equals("Waypoints")) {
+        if (page.equals("Friends")) {
+            notice = AetherDataStore.addFriend(input)
+                    ? "Added to your local friends list."
+                    : "Invalid name, duplicate, full list, or save error.";
+        } else if (page.equals("Waypoints")) {
             var player = MinecraftClient.getInstance().player;
-            if (player == null) { notice = "Join a world before saving a waypoint."; return; }
-            var p = player.getBlockPos();
-            notice = AetherDataStore.addWaypoint(input, p.getX() + ", " + p.getY() + ", " + p.getZ()) ? "Waypoint saved locally." : "Invalid, duplicate, full list, or save error.";
+            if (player == null) {
+                notice = "Join a world before saving a waypoint.";
+                return;
+            }
+            var pos = player.getBlockPos();
+            notice = AetherDataStore.addWaypoint(input, pos.getX() + ", " + pos.getY() + ", " + pos.getZ())
+                    ? "Waypoint saved on this device."
+                    : "Invalid name, duplicate, full list, or save error.";
         }
         input = "";
     }
 
-    @Override public boolean mouseDragged(Click click, double dx, double dy) {
+    @Override
+    public boolean mouseDragged(Click click, double dx, double dy) {
         if (dragging && click.button() == 0) {
             int maxX = Math.max(0, Math.min(520, width - 360));
             int nx = Math.max(0, Math.min(maxX, dragStartX + (int) Math.round(click.x() - dragMouseX)));
             int ny = Math.max(0, Math.min(240, dragStartY + (int) Math.round(click.y() - dragMouseY)));
-            if (dragWidget == 1) { hudX = nx; hudY = ny; } else { coordsX = nx; coordsY = ny; }
+            if (dragWidget == 1) {
+                hudX = nx;
+                hudY = ny;
+            } else {
+                coordsX = nx;
+                coordsY = ny;
+            }
             return true;
         }
         return super.mouseDragged(click, dx, dy);
     }
 
-    @Override public boolean mouseReleased(Click click) {
-        if (dragging) { AetherConfig.setInt("hud.preview.x", hudX); AetherConfig.setInt("hud.preview.y", hudY); AetherConfig.setInt("hud.coordinates.x", coordsX); AetherConfig.setInt("hud.coordinates.y", coordsY); }
-        dragging = false; dragWidget = 0; return super.mouseReleased(click);
+    @Override
+    public boolean mouseReleased(Click click) {
+        if (dragging) {
+            AetherConfig.setInt("hud.preview.x", hudX);
+            AetherConfig.setInt("hud.preview.y", hudY);
+            AetherConfig.setInt("hud.coordinates.x", coordsX);
+            AetherConfig.setInt("hud.coordinates.y", coordsY);
+        }
+        dragging = false;
+        dragWidget = 0;
+        return super.mouseReleased(click);
     }
 }
