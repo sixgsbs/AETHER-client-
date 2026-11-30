@@ -47,6 +47,9 @@ public final class AetherScreen extends Screen {
     private String socialUsername = "";
     private String socialPassword = "";
     private String socialNotice = "";
+    private String shareTarget = "";
+    private boolean shareFocus;
+    private List<JsonObject> onlineWaypointRows = new ArrayList<>();
     private String chatTarget = "";
     private String chatMessage = "";
     private String chatFocus = "";
@@ -409,17 +412,20 @@ public final class AetherScreen extends Screen {
     }
 
     private void drawWaypoints(DrawContext c) {
-        heading(c, "Waypoints", "Save named locations in this installation of Minecraft.");
+        heading(c, "Waypoints", "Local locations plus account-synced locations shared with your friends.");
         int x = contentLeft, y = contentTop + 57, r = contentRight, b = contentBottom - 8;
         card(c, x, y, r, b);
         text(c, "NEW WAYPOINT", x + 16, y + 17, MUTED);
         drawInput(c, x + 16, y + 39, r - 116, input, "Location name");
         actionButton(c, r - 88, y + 39, r - 16, y + 67, "SAVE", true);
-        text(c, "SAVED LOCATIONS  ·  " + AetherDataStore.waypoints().size(), x + 16, y + 88, accent());
+        text(c, "SHARE WITH FRIEND", x + 16, y + 77, MUTED);
+        drawInput(c, x + 16, y + 96, r - 116, shareTarget, "Accepted friend username");
+        actionButton(c, r - 88, y + 96, r - 16, y + 124, "REFRESH", false);
         List<String> points = AetherDataStore.waypoints();
-        int ry = y + 111;
-        for (int i = 0; i < points.size(); i++) {
-            if (ry + 36 > b - 40) break;
+        text(c, "SAVED LOCALLY  ·  " + points.size(), x + 16, y + 143, accent());
+        int ry = y + 160;
+        int shownLocal = Math.min(points.size(), 3);
+        for (int i = 0; i < shownLocal; i++) {
             c.fill(x + 12, ry, r - 12, ry + 31, SURFACE);
             text(c, "•", x + 27, ry + 10, accent());
             text(c, points.get(i), x + 47, ry + 11, WHITE);
@@ -427,7 +433,32 @@ public final class AetherScreen extends Screen {
             text(c, "DELETE", r - 65, ry + 12, RED);
             ry += 38;
         }
-        text(c, notice.isEmpty() ? "Join a world, enter a name, then press Enter or SAVE." : notice, x + 16, b - 22, DIM);
+        text(c, "CLOUD / SHARED  ·  " + onlineWaypointRows.size(), x + 16, ry + 2, accent());
+        ry += 20;
+        for (JsonObject waypoint : onlineWaypointRows) {
+            if (ry + 34 > b - 30) break;
+            c.fill(x + 12, ry, r - 12, ry + 31, SURFACE);
+            String label = waypoint.get("label").getAsString();
+            String owner = waypoint.get("owner").getAsString();
+            String coords = waypoint.get("x").getAsString() + ", " + waypoint.get("y").getAsString()
+                    + ", " + waypoint.get("z").getAsString();
+            text(c, label + "  ·  " + coords, x + 22, ry + 11, WHITE);
+            text(c, "BY " + owner, x + 22, ry + 22, DIM);
+            boolean mine = owner.equalsIgnoreCase(AetherSocialClient.getUsername());
+            text(c, mine ? "SHARE" : "SHARED", r - 65, ry + 12, mine ? GREEN : DIM);
+            ry += 38;
+        }
+        text(c, notice.isEmpty() ? "Save while in a world. Cloud sharing requires sign-in and an accepted friend." : notice,
+                x + 16, b - 22, DIM);
+    }
+
+    private void refreshOnlineWaypoints() {
+        if (!AetherSocialClient.isLoggedIn()) return;
+        AetherSocialClient.waypoints().whenComplete((rows, error) -> MinecraftClient.getInstance().execute(() -> {
+            onlineWaypointRows.clear();
+            if (error != null) { notice = "Cloud waypoint sync failed: " + rootMessage(error); return; }
+            for (var row : rows) onlineWaypointRows.add(row.getAsJsonObject());
+        }));
     }
 
     private void drawSettings(DrawContext c, int mx, int my) {
@@ -540,6 +571,7 @@ public final class AetherScreen extends Screen {
                 notice = "";
                 if (item.equals("Friends")) refreshOnlineFriends();
                 if (item.equals("Chat")) chatLines.clear();
+                if (item.equals("Waypoints")) refreshOnlineWaypoints();
                 return true;
             }
             navY += 45;
