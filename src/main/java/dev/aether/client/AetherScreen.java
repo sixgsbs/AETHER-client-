@@ -617,7 +617,7 @@ public final class AetherScreen extends Screen {
                     }
                     onlineY += 14;
                 }
-            } else {
+            } else if (page.equals("Waypoints")) {
                 List<String> points = AetherDataStore.waypoints();
                 for (int i = 0; i < points.size(); i++) {
                     if (inside(mx, my, right - 78, rowY, right - 12, rowY + 31)) {
