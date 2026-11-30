@@ -24,7 +24,7 @@ AETHER_HOST=127.0.0.1 AETHER_PORT=8765 gradle run
 
 Health check: `GET http://127.0.0.1:8765/health`.
 
-For Docker, run `gradle installDist`, then build this directory with Docker. Mount a persistent volume at `/data`.
+From the repository root, start the service with `docker compose up -d --build`. The included multi-stage Dockerfile builds the distribution and persists SQLite data in the `aether-social-data` volume. Mount a persistent volume at `/data` if deploying another way.
 
 ## API
 
