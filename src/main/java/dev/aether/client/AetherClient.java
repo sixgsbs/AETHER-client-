@@ -3,6 +3,7 @@ package dev.aether.client;
 import dev.aether.client.config.AetherConfig;
 import dev.aether.client.data.AetherDataStore;
 import dev.aether.client.module.ModuleManager;
+import dev.aether.client.social.AetherSocialClient;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
@@ -26,6 +27,7 @@ public final class AetherClient implements ClientModInitializer {
     private static int previousFov = 70;
     private static Double previousGamma;
     private static final Set<UUID> BOUNCING_ITEMS = new HashSet<>();
+    private static int presenceTicks;
 
 
     @Override
@@ -52,6 +54,16 @@ public final class AetherClient implements ClientModInitializer {
             if (client.player == null || client.options == null) {
                 restoreZoom(client);
                 return;
+            }
+
+            if (AetherSocialClient.isLoggedIn() && ++presenceTicks >= 600) {
+                presenceTicks = 0;
+                boolean shareServer = AetherConfig.getBoolean("social.shareServer", false);
+                String serverLabel = "";
+                if (shareServer && client.getCurrentServerEntry() != null) {
+                    serverLabel = client.getCurrentServerEntry().name;
+                }
+                AetherSocialClient.updatePresence(serverLabel, shareServer);
             }
 
             boolean sprintEnabled = ModuleManager.isEnabled("toggle_sprint");
