@@ -66,6 +66,7 @@ public final class AetherClient implements ClientModInitializer {
             }
             if (client.player == null) {
                 restoreZoom(client);
+                BOUNCING_ITEMS.clear();
                 return;
             }
 
