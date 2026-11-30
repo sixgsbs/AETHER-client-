@@ -59,6 +59,16 @@ public final class AetherConfig {
         save();
     }
 
+    public static double getDouble(String key, double fallback) {
+        try { return Double.parseDouble(VALUES.getProperty(key, Double.toString(fallback))); }
+        catch (NumberFormatException ignored) { return fallback; }
+    }
+
+    public static void setDouble(String key, double value) {
+        VALUES.setProperty(key, Double.toString(value));
+        save();
+    }
+
     public static boolean getBoolean(String key, boolean fallback) {
         return Boolean.parseBoolean(VALUES.getProperty(key, Boolean.toString(fallback)));
     }
