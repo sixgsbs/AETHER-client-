@@ -325,7 +325,11 @@ public final class AetherScreen extends Screen {
             socialPassword = "";
             socialNotice = error == null ? "Signed in as " + AetherSocialClient.getUsername()
                     : "Connection failed: " + rootMessage(error);
-            if (error == null) refreshOnlineFriends();
+            if (error == null) {
+                AetherSocialClient.updatePresence("", false);
+                refreshOnlineFriends();
+                refreshOnlineWaypoints();
+            }
         }));
     }
 
