@@ -40,6 +40,15 @@ public final class AetherConfig {
         save();
     }
 
+    public static String getString(String key, String fallback) {
+        return VALUES.getProperty(key, fallback);
+    }
+
+    public static void setString(String key, String value) {
+        VALUES.setProperty(key, value);
+        save();
+    }
+
     public static int getInt(String key, int fallback) {
         try { return Integer.parseInt(VALUES.getProperty(key, Integer.toString(fallback))); }
         catch (NumberFormatException ignored) { return fallback; }
