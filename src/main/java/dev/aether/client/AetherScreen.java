@@ -480,7 +480,6 @@ public final class AetherScreen extends Screen {
         card(c, x, y + 178, r, y + 274);
         text(c, "ABOUT THIS BUILD", x + 17, y + 196, WHITE);
         text(c, "Aether Client 0.1.4  ·  Fabric  ·  Minecraft 1.21.11", x + 17, y + 220, MUTED);
-        text(c, "Client 0.1.4  ·  Fabric  ·  Minecraft 1.21.11", x + 17, y + 220, MUTED);
         text(c, "Online social features require your own hosted Aether server.", x + 17, y + 242, DIM);
         card(c, x, y + 286, r, y + 370);
         text(c, "SOCIAL PRIVACY", x + 17, y + 302, WHITE);
@@ -644,7 +643,15 @@ public final class AetherScreen extends Screen {
             if (page.equals("Friends")) {
                 for (String friend : AetherDataStore.friends()) {
                     if (inside(mx, my, right - 78, rowY, right - 12, rowY + 31)) {
-                        notice = AetherDataStore.removeFriend(friend) ? "Friend removed from this device." : "Could not remove friend.";
+                        boolean removed = AetherDataStore.removeFriend(friend);
+                        notice = removed ? "Friend removed from this device." : "Could not remove friend.";
+                        if (AetherSocialClient.isLoggedIn()) {
+                            AetherSocialClient.removeFriend(friend).whenComplete((response, error) ->
+                                    MinecraftClient.getInstance().execute(() -> {
+                                        if (error != null) notice = "Local entry removed; online removal failed: " + rootMessage(error);
+                                        refreshOnlineFriends();
+                                    }));
+                        }
                         return true;
                     }
                     rowY += 38;
