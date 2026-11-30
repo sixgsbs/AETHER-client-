@@ -31,6 +31,7 @@ From the repository root, start the service with `docker compose up -d --build`.
 All endpoints except health, register and login require `Authorization: Bearer <token>`.
 
 - `POST /api/register` and `POST /api/login`: JSON `{"username":"...","password":"..."}`
+- `POST /api/logout` — invalidate the current bearer session and mark the account offline.
 - `GET /api/friends`
 - `POST /api/friends/request`: `{"username":"friend"}`
 - `POST /api/friends/accept`: `{"username":"requester"}`
