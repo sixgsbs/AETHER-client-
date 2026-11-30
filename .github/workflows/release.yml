@@ -11,11 +11,11 @@ permissions:
 
 jobs:
   build-and-release:
-    name: Build and publish release
+    name: Build Aether mod and publish release
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - name: Check out source
+      - name: Check out Aether source
         uses: actions/checkout@v4
 
       - name: Set up Java 21
@@ -30,36 +30,50 @@ jobs:
         with:
           gradle-version: '8.14.3'
 
-      - name: Run tests and build
-        run: gradle clean test build --no-daemon --stacktrace
+      - name: Build the Minecraft Fabric mod
+        run: gradle clean test build remapJar --no-daemon --stacktrace
 
-      - name: Select distributable mod JAR
-        id: artifact
+      - name: Verify and select the distributable Aether mod JAR
+        id: mod
         shell: bash
         run: |
           shopt -s nullglob
-          candidates=(build/libs/*.jar)
+          jars=(build/libs/aether-client-*.jar)
           selected=()
-          for file in "${candidates[@]}"; do
+          for file in "${jars[@]}"; do
             case "$file" in
-              *-dev.jar|*-sources.jar) ;;
+              *-dev.jar|*-sources.jar|*-javadoc.jar) ;;
               *) selected+=("$file") ;;
             esac
           done
           if [ ${#selected[@]} -eq 0 ]; then
-            echo "No distributable remapped JAR found."
+            echo "::error::Aether mod JAR missing. Expected build/libs/aether-client-<version>.jar"
+            echo "Contents of build/libs:"
+            ls -la build/libs || true
             exit 1
           fi
-          printf 'Selected release JARs:\n'
-          printf '%s\n' "${selected[@]}"
           {
             echo 'files<<EOF'
             printf '%s\n' "${selected[@]}"
             echo 'EOF'
           } >> "$GITHUB_OUTPUT"
+          echo "Verified Aether mod package:"
+          file "${selected[@]}"
+          ls -lh "${selected[@]}"
 
-      - name: Publish GitHub release
+      - name: Upload Aether mod JAR as workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Aether-Client-Mod-${{ github.ref_name }}
+          path: ${{ steps.mod.outputs.files }}
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish GitHub release with the Aether mod JAR
         uses: softprops/action-gh-release@v2
         with:
+          name: Aether Client ${{ github.ref_name }}
+          tag_name: ${{ github.ref_name }}
           generate_release_notes: true
-          files: ${{ steps.artifact.outputs.files }}
+          fail_on_unmatched_files: true
+          files: ${{ steps.mod.outputs.files }}
