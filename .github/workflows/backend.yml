@@ -1,0 +1,40 @@
+name: Aether Social Backend
+
+on:
+  push:
+    paths:
+      - "backend/**"
+      - ".github/workflows/backend.yml"
+  pull_request:
+    paths:
+      - "backend/**"
+      - ".github/workflows/backend.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Java 21 backend build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.14.3"
+      - name: Build and package backend
+        run: gradle clean build installDist --no-daemon --stacktrace
+      - name: Upload server distribution
+        uses: actions/upload-artifact@v4
+        with:
+          name: Aether-Social-Server
+          path: backend/build/install/aether-social-server/
+          if-no-files-found: error
