@@ -172,12 +172,12 @@ public final class AetherScreen extends Screen {
 
         int noteY = contentBottom - 72;
         text(c, "PROJECT STATUS", contentLeft, noteY, MUTED);
-        text(c, "This is an early foundation build. Module switches currently save preferences only.", contentLeft, noteY + 20, DIM);
-        text(c, "Friends and waypoints are local; online services and a live HUD are not implemented.", contentLeft, noteY + 37, DIM);
+        text(c, "Several modules now have live client-side behavior; see each module description for its status.", contentLeft, noteY + 20, DIM);
+        text(c, "Friends and waypoints are local-only; online accounts, chat and sync still need a hosted service.", contentLeft, noteY + 37, DIM);
     }
 
     private void drawModules(DrawContext c, int mx, int my) {
-        heading(c, "Modules", "Browse client controls. Current switches store preferences only.");
+        heading(c, "Modules", "Toggle implemented client features. Each card describes what its switch currently does.");
         int y = contentTop + 55;
         int x = contentLeft;
         for (String cat : CATEGORIES) {
@@ -215,7 +215,7 @@ public final class AetherScreen extends Screen {
             c.fill(enabled ? sx + 19 : sx + 3, cy + 20, enabled ? sx + 31 : sx + 15, cy + 32, WHITE);
             shown++;
         }
-        text(c, "These are preference toggles, not active gameplay features yet.", contentLeft, contentBottom - 8, DIM);
+        text(c, "Only enable features whose descriptions match what you want to use.", contentLeft, contentBottom - 8, DIM);
     }
 
     private void drawHud(DrawContext c) {
