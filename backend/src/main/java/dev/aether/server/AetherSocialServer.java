@@ -196,7 +196,9 @@ public final class AetherSocialServer {
             try (ResultSet r=p.executeQuery()) {
                 while(r.next()) {
                     JsonObject friend=obj("username",r.getString(1),"status",r.getString(2));
-                    long seen=r.getLong(5); boolean online=seen>0 && Instant.now().getEpochSecond()-seen<90;
+                    long seen=r.getLong(5);
+                    boolean accepted = r.getString(2).equalsIgnoreCase("ACCEPTED");
+                    boolean online = accepted && seen>0 && Instant.now().getEpochSecond()-seen<90;
                     friend.addProperty("online",online);
                     friend.addProperty("server",online && r.getInt(4)==1 ? r.getString(3) : "");
                     friend.addProperty("lastSeen",seen);
