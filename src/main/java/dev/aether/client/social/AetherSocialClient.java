@@ -45,7 +45,11 @@ public final class AetherSocialClient {
     public static String getBaseUrl() { return baseUrl; }
     public static boolean isLoggedIn() { return token != null; }
     public static String getUsername() { return username == null ? "" : username; }
-    public static void logout() { token = null; username = null; }
+    public static void logout() {
+        if (token != null) send("POST", "/logout", new JsonObject(), true);
+        token = null;
+        username = null;
+    }
 
     public static CompletableFuture<JsonObject> register(String name, String password) {
         return authenticate("/register", name, password);
