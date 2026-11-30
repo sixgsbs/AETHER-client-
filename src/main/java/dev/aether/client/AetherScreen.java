@@ -769,7 +769,7 @@ public final class AetherScreen extends Screen {
             boolean saved = AetherDataStore.addWaypoint(input, pos.getX() + ", " + pos.getY() + ", " + pos.getZ());
             notice = saved ? "Waypoint saved on this device." : "Invalid name, duplicate, full list, or save error.";
             if (saved && AetherSocialClient.isLoggedIn()) {
-                String dimension = player.getWorld().getRegistryKey().getValue().toString();
+                String dimension = MinecraftClient.getInstance().world.getRegistryKey().getValue().toString();
                 AetherSocialClient.addWaypoint(input, dimension, pos.getX(), pos.getY(), pos.getZ())
                         .whenComplete((response, error) -> MinecraftClient.getInstance().execute(() ->
                                 notice = error == null ? "Waypoint saved locally and to your Aether account."
