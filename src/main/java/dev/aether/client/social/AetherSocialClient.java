@@ -110,6 +110,11 @@ public final class AetherSocialClient {
         return send("POST", "/waypoints", b, true);
     }
 
+    public static CompletableFuture<JsonObject> shareWaypoint(String id, String friend) {
+        JsonObject b = new JsonObject(); b.addProperty("id", id); b.addProperty("to", friend);
+        return send("POST", "/waypoints/share", b, true);
+    }
+
     public static CompletableFuture<JsonObject> deleteWaypoint(String id) {
         return send("DELETE", "/waypoints/" + encodePath(id), null, true);
     }
