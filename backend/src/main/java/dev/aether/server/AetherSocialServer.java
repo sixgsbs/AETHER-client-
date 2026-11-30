@@ -191,10 +191,15 @@ public final class AetherSocialServer {
         String target=required(b,"username").trim();
         if(target.equalsIgnoreCase(user)) throw new IllegalArgumentException("You cannot add yourself");
         if(!existsUser(target)) { send(ex,404,error("User not found")); return; }
+        try(PreparedStatement reverse=db.prepareStatement("UPDATE friendships SET status='ACCEPTED' WHERE requester=? AND addressee=? AND status='PENDING'")) {
+            reverse.setString(1,target); reverse.setString(2,user);
+            if(reverse.executeUpdate()>0) { send(ex,200,obj("ok",true,"status","ACCEPTED")); return; }
+        }
+        if(areFriends(user,target)) { send(ex,409,error("You are already friends")); return; }
         try(PreparedStatement p=db.prepareStatement("INSERT INTO friendships(requester,addressee,status,created_at) VALUES(?,?,'PENDING',?)")) {
             p.setString(1,user);p.setString(2,target);p.setLong(3,Instant.now().getEpochSecond());p.executeUpdate();
         } catch(SQLException e) {
-            send(ex,409,error("A request or friendship already exists")); return;
+            send(ex,409,error("A friend request already exists")); return;
         }
         send(ex,200,obj("ok",true,"status","PENDING"));
     }
