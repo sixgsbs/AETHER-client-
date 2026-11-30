@@ -63,7 +63,7 @@ public final class AetherSocialServer {
         }
     }
 
-    private static void handle(HttpExchange ex) throws IOException {
+    private static synchronized void handle(HttpExchange ex) throws IOException {
         try {
             String method = ex.getRequestMethod();
             String path = ex.getRequestURI().getPath().substring("/api".length());
@@ -281,7 +281,18 @@ public final class AetherSocialServer {
         for(String part:q.split("&")){String[] kv=part.split("=",2);if(decode(kv[0]).equals(key))return kv.length>1?decode(kv[1]):"";}return null;
     }
     private static String decode(String s){return URLDecoder.decode(s,StandardCharsets.UTF_8);}
-    private static JsonObject obj(Object... pairs){JsonObject o=new JsonObject();for(int i=0;i+1<pairs.length;i+=2)o.addProperty(String.valueOf(pairs[i]),String.valueOf(pairs[i+1]));return o;}
+    private static JsonObject obj(Object... pairs) {
+        JsonObject o = new JsonObject();
+        for (int i = 0; i + 1 < pairs.length; i += 2) {
+            String key = String.valueOf(pairs[i]);
+            Object value = pairs[i + 1];
+            if (value instanceof Boolean b) o.addProperty(key, b);
+            else if (value instanceof Number n) o.addProperty(key, n);
+            else if (value == null) o.add(key, com.google.gson.JsonNull.INSTANCE);
+            else o.addProperty(key, String.valueOf(value));
+        }
+        return o;
+    }
     private static JsonObject error(String message){return obj("error",message);}
     private static void send(HttpExchange ex,int status,JsonObject body)throws IOException{
         byte[] bytes=GSON.toJson(body).getBytes(StandardCharsets.UTF_8);
