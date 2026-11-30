@@ -29,7 +29,7 @@ Aether is an independent Minecraft Java client project. It is separate from Nova
 - **Item Physics:** applies client-side bounce and horizontal friction to nearby dropped item entities. This is a visual client-side effect, not server-authoritative item simulation.
 - **Live HUD:** Coordinates, FPS Counter, Keystrokes and Armor Status render in-game.
 - Local friends and waypoint entries remain available offline.
-- The HUD Editor currently provides a draggable saved preview; its positions are not yet connected to each live HUD widget.
+- The HUD Editor provides two draggable saved widgets, connected to the live module HUD positions.
 
 ## Online social features
 
