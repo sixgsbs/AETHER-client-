@@ -445,7 +445,15 @@ public final class AetherScreen extends Screen {
         card(c, x, y + 178, r, y + 274);
         text(c, "ABOUT THIS BUILD", x + 17, y + 196, WHITE);
         text(c, "Aether Client 0.1.4  ·  Fabric  ·  Minecraft 1.21.11", x + 17, y + 220, MUTED);
-        text(c, "Early foundation build. Some pages are local previews only.", x + 17, y + 242, DIM);
+        text(c, "Client 0.1.4  ·  Fabric  ·  Minecraft 1.21.11", x + 17, y + 220, MUTED);
+        text(c, "Online social features require your own hosted Aether server.", x + 17, y + 242, DIM);
+        card(c, x, y + 286, r, y + 370);
+        text(c, "SOCIAL PRIVACY", x + 17, y + 302, WHITE);
+        boolean shareServer = AetherConfig.getBoolean("social.shareServer", false);
+        c.fill(x + 17, y + 327, x + 49, y + 345, shareServer ? accent() : 0xFF354257);
+        c.fill(shareServer ? x + 34 : x + 19, y + 330, shareServer ? x + 46 : x + 31, y + 342, WHITE);
+        text(c, "Share the server name you are playing on with accepted friends", x + 60, y + 333, MUTED);
+        text(c, shareServer ? "Server visibility is ON" : "Server visibility is OFF", x + 17, y + 354, shareServer ? GREEN : DIM);
     }
 
     private void heading(DrawContext c, String title, String subtitle) {
@@ -637,6 +645,12 @@ public final class AetherScreen extends Screen {
             }
             if (inside(mx, my, x + 71, y0 - 2, x + 124, y0 + 44)) {
                 AetherConfig.setAquaAccent(true);
+                return true;
+            }
+            int privacyY = contentTop + 56 + 286 + 41;
+            if (inside(mx, my, x + 17, privacyY - 15, contentRight - 16, privacyY + 14)) {
+                AetherConfig.setBoolean("social.shareServer",
+                        !AetherConfig.getBoolean("social.shareServer", false));
                 return true;
             }
         }
