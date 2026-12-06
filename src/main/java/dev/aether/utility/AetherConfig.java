@@ -13,11 +13,31 @@ public final class AetherConfig {
     private static final String FILE_NAME = "aether-utility.properties";
 
     public boolean noGlowEnabled = true;
+
     public boolean fullbrightEnabled = false;
+    public float fullbrightStrength = 1.0F;
+
     public boolean shieldFixesEnabled = true;
+    public boolean shieldDisableSound = true;
+    public boolean shieldHitSound = true;
+    public boolean shieldRespectDelay = true;
+
     public boolean totemTweaksEnabled = true;
+    public float totemHeldSize = 1.0F;
+    public float totemPopSize = 1.0F;
+    public float totemPopDuration = 1.0F;
+    public boolean totemDisableEquipAnimation = false;
+    public boolean totemDisableRotations = false;
+    public boolean totemLockRotation = false;
+
     public boolean hurtCamEnabled = true;
-    public float hurtCamStrength = 0.0F;
+    public float hurtCamScreenStrength = 0.0F;
+    public float hurtCamHandStrength = 0.0F;
+    public boolean hurtCamDirectionalTilt = false;
+
+    // Red crosshair customization only. No crosshair indicator/brackets are included.
+    public boolean redCrosshairEnabled = false;
+    public int redCrosshairColor = 0xFFFF3333;
 
     private static Path configPath() {
         return FabricLoader.getInstance().getConfigDir().resolve(FILE_NAME);
@@ -31,15 +51,29 @@ public final class AetherConfig {
             return config;
         }
 
-        Properties properties = new Properties();
+        Properties p = new Properties();
         try (InputStream input = Files.newInputStream(path)) {
-            properties.load(input);
-            config.noGlowEnabled = Boolean.parseBoolean(properties.getProperty("noGlowEnabled", "true"));
-            config.fullbrightEnabled = Boolean.parseBoolean(properties.getProperty("fullbrightEnabled", "false"));
-            config.shieldFixesEnabled = Boolean.parseBoolean(properties.getProperty("shieldFixesEnabled", "true"));
-            config.totemTweaksEnabled = Boolean.parseBoolean(properties.getProperty("totemTweaksEnabled", "true"));
-            config.hurtCamEnabled = Boolean.parseBoolean(properties.getProperty("hurtCamEnabled", "true"));
-            config.hurtCamStrength = clamp(parseFloat(properties.getProperty("hurtCamStrength"), 0.0F), 0.0F, 1.0F);
+            p.load(input);
+            config.noGlowEnabled = bool(p, "noGlowEnabled", config.noGlowEnabled);
+            config.fullbrightEnabled = bool(p, "fullbrightEnabled", config.fullbrightEnabled);
+            config.fullbrightStrength = number(p, "fullbrightStrength", config.fullbrightStrength, 0.0F, 1.0F);
+            config.shieldFixesEnabled = bool(p, "shieldFixesEnabled", config.shieldFixesEnabled);
+            config.shieldDisableSound = bool(p, "shieldDisableSound", config.shieldDisableSound);
+            config.shieldHitSound = bool(p, "shieldHitSound", config.shieldHitSound);
+            config.shieldRespectDelay = bool(p, "shieldRespectDelay", config.shieldRespectDelay);
+            config.totemTweaksEnabled = bool(p, "totemTweaksEnabled", config.totemTweaksEnabled);
+            config.totemHeldSize = number(p, "totemHeldSize", config.totemHeldSize, 0.25F, 2.0F);
+            config.totemPopSize = number(p, "totemPopSize", config.totemPopSize, 0.25F, 2.0F);
+            config.totemPopDuration = number(p, "totemPopDuration", config.totemPopDuration, 0.25F, 3.0F);
+            config.totemDisableEquipAnimation = bool(p, "totemDisableEquipAnimation", config.totemDisableEquipAnimation);
+            config.totemDisableRotations = bool(p, "totemDisableRotations", config.totemDisableRotations);
+            config.totemLockRotation = bool(p, "totemLockRotation", config.totemLockRotation);
+            config.hurtCamEnabled = bool(p, "hurtCamEnabled", config.hurtCamEnabled);
+            config.hurtCamScreenStrength = number(p, "hurtCamScreenStrength", config.hurtCamScreenStrength, 0.0F, 1.0F);
+            config.hurtCamHandStrength = number(p, "hurtCamHandStrength", config.hurtCamHandStrength, 0.0F, 1.0F);
+            config.hurtCamDirectionalTilt = bool(p, "hurtCamDirectionalTilt", config.hurtCamDirectionalTilt);
+            config.redCrosshairEnabled = bool(p, "redCrosshairEnabled", config.redCrosshairEnabled);
+            config.redCrosshairColor = integer(p, "redCrosshairColor", config.redCrosshairColor);
         } catch (IOException exception) {
             System.err.println("[Aether Utility] Could not read config: " + exception.getMessage());
         }
@@ -47,24 +81,53 @@ public final class AetherConfig {
     }
 
     public void save() {
-        Properties properties = new Properties();
-        properties.setProperty("noGlowEnabled", Boolean.toString(noGlowEnabled));
-        properties.setProperty("fullbrightEnabled", Boolean.toString(fullbrightEnabled));
-        properties.setProperty("shieldFixesEnabled", Boolean.toString(shieldFixesEnabled));
-        properties.setProperty("totemTweaksEnabled", Boolean.toString(totemTweaksEnabled));
-        properties.setProperty("hurtCamEnabled", Boolean.toString(hurtCamEnabled));
-        properties.setProperty("hurtCamStrength", Float.toString(clamp(hurtCamStrength, 0.0F, 1.0F)));
+        Properties p = new Properties();
+        p.setProperty("noGlowEnabled", Boolean.toString(noGlowEnabled));
+        p.setProperty("fullbrightEnabled", Boolean.toString(fullbrightEnabled));
+        p.setProperty("fullbrightStrength", Float.toString(clamp(fullbrightStrength, 0.0F, 1.0F)));
+        p.setProperty("shieldFixesEnabled", Boolean.toString(shieldFixesEnabled));
+        p.setProperty("shieldDisableSound", Boolean.toString(shieldDisableSound));
+        p.setProperty("shieldHitSound", Boolean.toString(shieldHitSound));
+        p.setProperty("shieldRespectDelay", Boolean.toString(shieldRespectDelay));
+        p.setProperty("totemTweaksEnabled", Boolean.toString(totemTweaksEnabled));
+        p.setProperty("totemHeldSize", Float.toString(clamp(totemHeldSize, 0.25F, 2.0F)));
+        p.setProperty("totemPopSize", Float.toString(clamp(totemPopSize, 0.25F, 2.0F)));
+        p.setProperty("totemPopDuration", Float.toString(clamp(totemPopDuration, 0.25F, 3.0F)));
+        p.setProperty("totemDisableEquipAnimation", Boolean.toString(totemDisableEquipAnimation));
+        p.setProperty("totemDisableRotations", Boolean.toString(totemDisableRotations));
+        p.setProperty("totemLockRotation", Boolean.toString(totemLockRotation));
+        p.setProperty("hurtCamEnabled", Boolean.toString(hurtCamEnabled));
+        p.setProperty("hurtCamScreenStrength", Float.toString(clamp(hurtCamScreenStrength, 0.0F, 1.0F)));
+        p.setProperty("hurtCamHandStrength", Float.toString(clamp(hurtCamHandStrength, 0.0F, 1.0F)));
+        p.setProperty("hurtCamDirectionalTilt", Boolean.toString(hurtCamDirectionalTilt));
+        p.setProperty("redCrosshairEnabled", Boolean.toString(redCrosshairEnabled));
+        p.setProperty("redCrosshairColor", Integer.toString(redCrosshairColor));
 
-        try (OutputStream output = Files.newOutputStream(configPath())) {
-            properties.store(output, "Aether Utility client settings");
+        try {
+            Files.createDirectories(configPath().getParent());
+            try (OutputStream output = Files.newOutputStream(configPath())) {
+                p.store(output, "Aether Utility settings");
+            }
         } catch (IOException exception) {
             System.err.println("[Aether Utility] Could not save config: " + exception.getMessage());
         }
     }
 
-    private static float parseFloat(String value, float fallback) {
+    private static boolean bool(Properties p, String key, boolean fallback) {
+        return Boolean.parseBoolean(p.getProperty(key, Boolean.toString(fallback)));
+    }
+
+    private static float number(Properties p, String key, float fallback, float min, float max) {
         try {
-            return value == null ? fallback : Float.parseFloat(value);
+            return clamp(Float.parseFloat(p.getProperty(key, Float.toString(fallback))), min, max);
+        } catch (NumberFormatException ignored) {
+            return fallback;
+        }
+    }
+
+    private static int integer(Properties p, String key, int fallback) {
+        try {
+            return Integer.parseInt(p.getProperty(key, Integer.toString(fallback)));
         } catch (NumberFormatException ignored) {
             return fallback;
         }
