@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "aether_utility",
+  "version": "${version}",
+  "name": "Aether Utility",
+  "description": "A lightweight client-side utility mod for Minecraft 1.21.11.",
+  "authors": ["Aether Team"],
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "dev.aether.utility.AetherUtilityClient"
+    ]
+  },
+  "mixins": [
+    {
+      "config": "aether_utility.mixins.json",
+      "environment": "client"
+    }
+  ],
+  "depends": {
+    "fabricloader": ">=0.18.1",
+    "minecraft": "~1.21.11",
+    "java": ">=21"
+  }
+}
