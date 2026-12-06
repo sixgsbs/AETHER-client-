@@ -13,7 +13,7 @@ import net.minecraft.client.gui.widget.SliderWidget;
 import net.minecraft.text.Text;
 
 public final class AetherConfigScreen extends Screen {
-    private static final String[] PAGES = {"NoGlow", "Fullbright", "Shield", "Totem", "Hurt Cam", "Red Crosshair"};
+    private static final String[] PAGES = {"NoGlow", "Fullbright", "Shield", "Totem", "Hurt Cam", "Redy Crosshair"};
     private final Screen parent;
     private final int page;
 
@@ -79,15 +79,24 @@ public final class AetherConfigScreen extends Screen {
                 addToggle("Directional damage tilt", () -> cfg().hurtCamDirectionalTilt, v -> cfg().hurtCamDirectionalTilt = v, left, y + 86);
             }
             case 5 -> {
-                addToggle("Red Crosshair enabled", () -> cfg().redCrosshairEnabled, v -> cfg().redCrosshairEnabled = v, left, y);
+                addToggle("Redy Crosshair enabled", () -> cfg().redCrosshairEnabled, v -> cfg().redCrosshairEnabled = v, left, y);
                 addDrawableChild(ButtonWidget.builder(
-                    Text.literal("Crosshair color: " + colorName(cfg().redCrosshairColor)),
+                    Text.literal("Attackable target color: " + colorName(cfg().redCrosshairColor)),
                     button -> {
                         cfg().redCrosshairColor = nextColor(cfg().redCrosshairColor);
                         cfg().save();
-                        button.setMessage(Text.literal("Crosshair color: " + colorName(cfg().redCrosshairColor)));
+                        button.setMessage(Text.literal("Attackable target color: " + colorName(cfg().redCrosshairColor)));
                     }).dimensions(left, y + 30, 420, 20).build());
-                addNote(left, y + 60, "No target brackets, hit indicators, or crosshair indicator are included.");
+                addDrawableChild(ButtonWidget.builder(
+                    Text.literal("Critical-ready color: " + colorName(cfg().redCrosshairCritColor)),
+                    button -> {
+                        cfg().redCrosshairCritColor = nextColor(cfg().redCrosshairCritColor);
+                        cfg().save();
+                        button.setMessage(Text.literal("Critical-ready color: " + colorName(cfg().redCrosshairCritColor)));
+                    }).dimensions(left, y + 58, 420, 20).build());
+                addToggle("Four-corner indicators", () -> cfg().redCrosshairCornerIndicators,
+                    v -> cfg().redCrosshairCornerIndicators = v, left, y + 86);
+                addNote(left, y + 114, "Changes color when your crosshair is on an attackable entity.");
             }
         }
 
@@ -129,6 +138,7 @@ public final class AetherConfigScreen extends Screen {
     private static String colorName(int color) {
         if (color == 0xFFFF3333) return "Red";
         if (color == 0xFFFFAA00) return "Orange";
+        if (color == 0xFF55FF55) return "Green";
         return "White";
     }
 
