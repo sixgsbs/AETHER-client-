@@ -38,6 +38,8 @@ public final class AetherConfig {
     // Red crosshair customization only. No crosshair indicator/brackets are included.
     public boolean redCrosshairEnabled = false;
     public int redCrosshairColor = 0xFFFF3333;
+    public int redCrosshairCritColor = 0xFF55FF55;
+    public boolean redCrosshairCornerIndicators = true;
 
     private static Path configPath() {
         return FabricLoader.getInstance().getConfigDir().resolve(FILE_NAME);
@@ -74,6 +76,8 @@ public final class AetherConfig {
             config.hurtCamDirectionalTilt = bool(p, "hurtCamDirectionalTilt", config.hurtCamDirectionalTilt);
             config.redCrosshairEnabled = bool(p, "redCrosshairEnabled", config.redCrosshairEnabled);
             config.redCrosshairColor = integer(p, "redCrosshairColor", config.redCrosshairColor);
+            config.redCrosshairCritColor = integer(p, "redCrosshairCritColor", config.redCrosshairCritColor);
+            config.redCrosshairCornerIndicators = bool(p, "redCrosshairCornerIndicators", config.redCrosshairCornerIndicators);
         } catch (IOException exception) {
             System.err.println("[Aether Utility] Could not read config: " + exception.getMessage());
         }
@@ -102,6 +106,8 @@ public final class AetherConfig {
         p.setProperty("hurtCamDirectionalTilt", Boolean.toString(hurtCamDirectionalTilt));
         p.setProperty("redCrosshairEnabled", Boolean.toString(redCrosshairEnabled));
         p.setProperty("redCrosshairColor", Integer.toString(redCrosshairColor));
+        p.setProperty("redCrosshairCritColor", Integer.toString(redCrosshairCritColor));
+        p.setProperty("redCrosshairCornerIndicators", Boolean.toString(redCrosshairCornerIndicators));
 
         try {
             Files.createDirectories(configPath().getParent());
