@@ -1,5 +1,6 @@
 package dev.aether.utility.mixin;
 
+import dev.aether.utility.AetherConfigScreen;
 import dev.aether.utility.AetherUtilityClient;
 import net.minecraft.client.Keyboard;
 import net.minecraft.client.MinecraftClient;
@@ -13,13 +14,19 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class KeyboardMixin {
     @Inject(method = "onKey", at = @At("TAIL"))
     private void aether$handleHotkeys(long window, int key, int scancode, int action, int modifiers, CallbackInfo ci) {
-        // GLFW_KEY_N = 78, GLFW_PRESS = 1.
         MinecraftClient client = MinecraftClient.getInstance();
-        if (window != client.getWindow().getHandle() || client.currentScreen != null) {
+        if (window != client.getWindow().getHandle() || client.currentScreen != null || action != 1) {
             return;
         }
 
-        if (key == 78 && action == 1) {
+        // Right Shift opens the settings screen.
+        if (key == 344) {
+            client.setScreen(new AetherConfigScreen(client.currentScreen));
+            return;
+        }
+
+        // N toggles NoGlow.
+        if (key == 78) {
             AetherUtilityClient.toggleNoGlow();
             if (client.player != null) {
                 String state = AetherUtilityClient.config().noGlowEnabled ? "ON" : "OFF";
