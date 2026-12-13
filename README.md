@@ -22,7 +22,8 @@ No combat, movement or packet changes: it only changes what your own game draws.
 | No sleep overlay | `noSleepOverlay` | `false` | Stops the black fade while you sleep. The sleep timer still works. |
 | No spyglass overlay | `noSpyglassOverlay` | `false` | Stops the scope tint while you look through a spyglass. The zoom still works. |
 | No fog | `noFog` | `false` | Removes all fog: distance, water, lava, blindness and darkness. Takes effect on the next frame. |
-| No shade | `noShade` | `false` | Removes the fixed darkening of block faces (top 1.0, sides 0.8 and 0.6, bottom 0.5), so every face has the same brightness. Light levels still apply. Chunks rebuild when you change it. Works with Sodium too: a second hook loads only when Sodium is installed. |
+| No shade | `noShade` | `false` | Removes the fixed darkening of block faces (top 1.0, sides 0.8 and 0.6, bottom 0.5), so every face has the same brightness. Light levels still apply. It is hooked in three places: the flat and smooth block renderer paths, the client world brightness that every face asks, and Sodium's world slice. Chunks rebuild when you change it, so the change shows at once. |
+| Motion blur | `motionBlur`, `motionBlurStrength` | `false`, `0.5` | Keeps the last finished world frame in a texture of its own and draws it over the new frame at a low alpha, so fast turns leave a soft trail. The copy is GPU to GPU. No shader pack and no server work. Strength: 0.1 to 0.9. |
 | Fullbright | `fullbright` | `true` | Clears the finished lightmap texture to white, so every light level reads as full bright. `options.txt` is not touched. Toggle key: `F`. |
 | Crosshair indicator | `crosshairIndicator`, `crosshairTint`, `crosshairBrackets`, `crosshairCritColor`, `crosshairScale` | all `true` except crit | Redy Crosshair look: the crosshair turns red (`#FF0000`) while you aim at an entity you can attack, and four corner brackets frame it (white when there is no target). Critical hits can use blue (`#0080FF`). Every switch works alone. Crosshair size: 0.5 to 2.5, and it changes the crosshair and the brackets. |
 | Shield fixes | `shieldFixes`, `shieldOffsetY`, `shieldOffsetZ` | `true`, `-1.0`, `0.0` | Moves the first-person shield so it covers less of the screen. One unit is 0.1 block. Moving an offset slider turns Shield Fixes on. |
@@ -43,9 +44,10 @@ Config file: `.minecraft/config/aether.json`.
 | `NoNauseaMixin` | `InGameHud` | `renderPortalOverlay(...)` and `renderNauseaOverlay(...)` HEAD, cancellable |
 | `NoHurtTiltMixin` | `GameRenderer` | `tiltViewWhenHurt(...)` HEAD, cancellable |
 | `NoBlockParticlesMixin` | `ParticleManager` | `addParticle(Particle particle)` HEAD, drops `BlockDustParticle`; also drops the `ParticleTypes.BLOCK` effect |
-| `HudTweaksMixin` | `InGameHud` | `renderSleepOverlay(...)` and `renderSpyglassOverlay(...)` HEAD, cancellable |
+| `HudTweaksMixin` | `InGameHud` | `render(...)` HEAD: motion blur frame blend; `renderSleepOverlay(...)` and `renderSpyglassOverlay(...)` HEAD, cancellable |
 | `NoFogMixin` | `FogRenderer` | `getFogBuffer(...)` HEAD, returns the empty fog buffer |
-| `NoShadeMixin` | `BlockModelRenderer` | `BakedQuad.shade()` in `renderQuadsFlat` and `renderQuadsSmooth`, answers `false` |
+| `NoShadeMixin` | `BlockModelRenderer` | `BakedQuad.shade()` in `renderQuadsFlat` and `renderQuadsSmooth`, answers `false`; `getBrightness` in `renderQuadsFlat` answers `1.0` |
+| `NoShadeWorldMixin` | `ClientWorld` | `getBrightness(Direction, boolean)` HEAD, answers `1.0` |
 | `SodiumShadeMixin` | Sodium `LevelSlice` (optional) | `getBrightness` HEAD, returns `1.0` |
 | `FullbrightMixin` | `LightmapTextureManager` | `update(float)` TAIL: clear `glTexture` to white |
 | `CrosshairIndicatorMixin` | `InGameHud` | `renderCrosshair(DrawContext, RenderTickCounter)` TAIL |
@@ -59,7 +61,7 @@ Config file: `.minecraft/config/aether.json`.
 gradle build
 ```
 
-The jar is `build/libs/aether-1.7.0.jar`. GitHub Actions builds the same jar on every push to `main`.
+The jar is `build/libs/aether-1.8.0.jar`. GitHub Actions builds the same jar on every push to `main`.
 
 ## License
 
