@@ -38,6 +38,8 @@ public final class AetherConfig {
     public boolean noSpyglassOverlay = false;
     public boolean noFog = false;
     public boolean noShade = false;
+    public boolean motionBlur = false;
+    public float motionBlurStrength = 0.5F;
     public boolean crosshairIndicator = true;
     public boolean crosshairTint = true;
     public boolean crosshairBrackets = true;
@@ -90,6 +92,7 @@ public final class AetherConfig {
         this.shieldOffsetY = clamp(this.shieldOffsetY, -3.0F, 3.0F, -1.0F);
         this.shieldOffsetZ = clamp(this.shieldOffsetZ, -3.0F, 3.0F, 0.0F);
         this.totemScale = clamp(this.totemScale, 0.25F, 2.5F, 0.6F);
+        this.motionBlurStrength = clamp(this.motionBlurStrength, 0.1F, 0.9F, 0.5F);
     }
 
     private static float clamp(float value, float min, float max, float fallback) {

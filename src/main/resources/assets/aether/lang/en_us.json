@@ -22,6 +22,8 @@
   "aether.option.noSpyglassOverlay": "No Spyglass Overlay",
   "aether.option.noFog": "No Fog",
   "aether.option.noShade": "No Shade",
+  "aether.option.motionBlur": "Motion Blur",
+  "aether.option.motionBlurStrength": "Blur Strength",
   "aether.option.crosshairIndicator": "Crosshair Indicator",
   "aether.option.crosshairTint": "Crosshair Tint",
   "aether.option.crosshairBrackets": "Crosshair Brackets",
