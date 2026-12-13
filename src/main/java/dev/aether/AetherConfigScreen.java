@@ -19,32 +19,38 @@ import java.util.function.Supplier;
  * selected at a time and its switches fill the right side. Everything is drawn by hand with
  * rectangles and text, so the mod needs no images and no UI library.
  *
- * Scrolling costs nothing: rows are drawn at an offset and never rebuilt, so a weak phone
- * stays smooth. The list scrolls with the wheel, the thin bar, or the two arrows, so a touch
- * screen can reach every row.
+ * Touch first: a whole row is the button, the switch is large, and a slider can be dragged from
+ * anywhere on its track. The page scrolls with the wheel, the bar or the two arrows, so a phone
+ * can reach every row.
+ *
+ * Scrolling costs nothing: rows are drawn at an offset and never rebuilt.
  */
 public final class AetherConfigScreen extends Screen {
-    private static final int MAX_PANEL_W = 330;
-    private static final int MAX_PANEL_H = 224;
-    private static final int MAX_SIDEBAR_W = 100;
-    private static final int MIN_SIDEBAR_W = 68;
-    private static final int PAD = 8;
-    private static final int TITLE_H = 24;
-    private static final int FOOTER_H = 30;
-    private static final int ROW_GAP = 3;
-    private static final int SWITCH_W = 22;
-    private static final int SWITCH_H = 12;
+    private static final int MAX_PANEL_W = 344;
+    private static final int MAX_PANEL_H = 242;
+    private static final int MAX_SIDEBAR_W = 110;
+    private static final int MIN_SIDEBAR_W = 84;
+    private static final int PAD = 10;
+    private static final int HEADER_H = 32;
+    private static final int FOOTER_H = 38;
+    private static final int ROW_GAP = 4;
+    private static final int SWITCH_W = 26;
+    private static final int SWITCH_H = 14;
+    private static final int MODULE_H = 26;
+    private static final int MODULE_GAP = 2;
 
-    private static final int PANEL_COLOR = 0xF0121212;
-    private static final int SIDEBAR_COLOR = 0xFF181818;
-    private static final int BORDER_COLOR = 0xFF303030;
-    private static final int LINE_COLOR = 0x30FFFFFF;
-    private static final int TEXT_COLOR = 0xFFEDEDED;
-    private static final int MUTED_COLOR = 0xFF9C9C9C;
-    private static final int ON_COLOR = 0xFF4CC26A;
-    private static final int SWITCH_OFF = 0xFF3A3A3A;
-    private static final int BAR_TRACK = 0x30FFFFFF;
-    private static final int BAR_THUMB = 0xFFB0B0B0;
+    private static final int SHADOW_COLOR = 0x66000000;
+    private static final int PANEL_COLOR = 0xF0131518;
+    private static final int SIDEBAR_COLOR = 0xFF0F1113;
+    private static final int BORDER_COLOR = 0xFF2C3238;
+    private static final int SLOT_COLOR = 0xFF1B1F24;
+    private static final int SLOT_HOVER = 0x1AFFFFFF;
+    private static final int LINE_COLOR = 0x24FFFFFF;
+    private static final int TEXT_COLOR = 0xFFF2F4F6;
+    private static final int MUTED_COLOR = 0xFF8D949C;
+    private static final int TRACK_OFF = 0xFF2B3138;
+    private static final int KNOB_COLOR = 0xFFF7F9FB;
+    private static final int BAR_TRACK = 0x24FFFFFF;
 
     private final Screen parent;
     private final List<Module> modules = new ArrayList<>();
@@ -54,6 +60,7 @@ public final class AetherConfigScreen extends Screen {
     private boolean draggingBar;
     private int contentBarLeft;
     private ButtonWidget doneButton;
+    private String version = "";
 
     public AetherConfigScreen(Screen parent) {
         super(Text.translatable("aether.screen.title"));
@@ -65,7 +72,7 @@ public final class AetherConfigScreen extends Screen {
         this.modules.clear();
         AetherConfig config = AetherConfig.get();
 
-        this.modules.add(new Module(Text.translatable("aether.module.world"), 0xFF6FCF7C, List.of(
+        this.modules.add(new Module(Text.translatable("aether.module.world"), 0xFF5FCB77, List.of(
                 toggle("noGlow", () -> config.noGlow, v -> config.noGlow = v),
                 toggle("fullbright", () -> config.fullbright, v -> config.fullbright = v),
                 toggle("noFog", () -> config.noFog, v -> config.noFog = v),
@@ -73,20 +80,20 @@ public final class AetherConfigScreen extends Screen {
                 toggle("noBlockParticles", () -> config.noBlockParticles, v -> config.noBlockParticles = v)
         )));
 
-        this.modules.add(new Module(Text.translatable("aether.module.screen"), 0xFF6FB7FF, List.of(
+        this.modules.add(new Module(Text.translatable("aether.module.screen"), 0xFF63A9F5, List.of(
+                toggle("motionBlur", () -> config.motionBlur, v -> config.motionBlur = v),
+                slider("motionBlurStrength", 0.1F, 0.9F, () -> config.motionBlurStrength,
+                        v -> config.motionBlurStrength = v, () -> config.motionBlur = true),
                 toggle("noFire", () -> config.noFire, v -> config.noFire = v),
                 toggle("noWaterOverlay", () -> config.noWaterOverlay, v -> config.noWaterOverlay = v),
                 toggle("noVignette", () -> config.noVignette, v -> config.noVignette = v),
                 toggle("noHurtTilt", () -> config.noHurtTilt, v -> config.noHurtTilt = v),
                 toggle("noNausea", () -> config.noNausea, v -> config.noNausea = v),
                 toggle("noSleepOverlay", () -> config.noSleepOverlay, v -> config.noSleepOverlay = v),
-                toggle("noSpyglassOverlay", () -> config.noSpyglassOverlay, v -> config.noSpyglassOverlay = v),
-                toggle("motionBlur", () -> config.motionBlur, v -> config.motionBlur = v),
-                slider("motionBlurStrength", 0.1F, 0.9F, () -> config.motionBlurStrength,
-                        v -> config.motionBlurStrength = v, null)
+                toggle("noSpyglassOverlay", () -> config.noSpyglassOverlay, v -> config.noSpyglassOverlay = v)
         )));
 
-        this.modules.add(new Module(Text.translatable("aether.module.crosshair"), 0xFFFF7A7A, List.of(
+        this.modules.add(new Module(Text.translatable("aether.module.crosshair"), 0xFFF5737B, List.of(
                 toggle("crosshairIndicator", () -> config.crosshairIndicator, v -> config.crosshairIndicator = v),
                 toggle("crosshairTint", () -> config.crosshairTint, v -> config.crosshairTint = v),
                 toggle("crosshairBrackets", () -> config.crosshairBrackets, v -> config.crosshairBrackets = v),
@@ -95,7 +102,7 @@ public final class AetherConfigScreen extends Screen {
                         v -> config.crosshairScale = v, null)
         )));
 
-        this.modules.add(new Module(Text.translatable("aether.module.hands"), 0xFFFFC46F, List.of(
+        this.modules.add(new Module(Text.translatable("aether.module.hands"), 0xFFF0B65E, List.of(
                 toggle("shieldFixes", () -> config.shieldFixes, v -> config.shieldFixes = v),
                 slider("shieldOffsetY", -3.0F, 3.0F, () -> config.shieldOffsetY,
                         v -> config.shieldOffsetY = v, () -> config.shieldFixes = true),
@@ -103,7 +110,7 @@ public final class AetherConfigScreen extends Screen {
                         v -> config.shieldOffsetZ = v, () -> config.shieldFixes = true)
         )));
 
-        this.modules.add(new Module(Text.translatable("aether.module.totems"), 0xFFB48CFF, List.of(
+        this.modules.add(new Module(Text.translatable("aether.module.totems"), 0xFFB07CF7, List.of(
                 slider("totemScale", 0.25F, 2.5F, () -> config.totemScale, v -> config.totemScale = v, null),
                 toggle("hideTotemParticles", () -> config.hideTotemParticles, v -> config.hideTotemParticles = v),
                 toggle("hideTotemPop", () -> config.hideTotemPop, v -> config.hideTotemPop = v)
@@ -114,12 +121,24 @@ public final class AetherConfigScreen extends Screen {
         this.draggedRow = null;
         this.draggingBar = false;
 
-        this.contentBarLeft = contentX() + contentW() + 2;
+        this.contentBarLeft = contentX() + contentW() + 3;
+        this.version = fabricVersion();
         this.doneButton = ButtonWidget
                 .builder(Text.translatable("gui.done"), b -> this.close())
-                .dimensions(contentX() + (contentW() - 90) / 2, panelTop() + panelH() - 25, 90, 20)
+                .dimensions(panelLeft() + panelW() - PAD - 74, panelTop() + panelH() - 25, 74, 20)
                 .build();
         this.addDrawableChild(this.doneButton);
+    }
+
+    private static String fabricVersion() {
+        try {
+            return net.fabricmc.loader.api.FabricLoader.getInstance()
+                    .getModContainer("aether")
+                    .map(container -> "v" + container.getMetadata().getVersion().getFriendlyString())
+                    .orElse("");
+        } catch (Throwable ignored) {
+            return "";
+        }
     }
 
     // ---- layout -----------------------------------------------------------
@@ -141,22 +160,26 @@ public final class AetherConfigScreen extends Screen {
     }
 
     private int sidebarWidth() {
-        return MathHelper.clamp(Math.round(panelW() * 0.30F), MIN_SIDEBAR_W, MAX_SIDEBAR_W);
+        return MathHelper.clamp(Math.round(panelW() * 0.31F), MIN_SIDEBAR_W, MAX_SIDEBAR_W);
     }
 
     private int contentX() {
-        return panelLeft() + sidebarWidth() + PAD;
+        return panelLeft() + sidebarWidth() + PAD + 4;
     }
 
     private int contentW() {
-        return panelLeft() + panelW() - PAD - contentX() - 5;
+        return panelLeft() + panelW() - PAD - contentX() - 8;
     }
 
     private int contentTop() {
-        return panelTop() + TITLE_H + 2;
+        return panelTop() + HEADER_H + 10;
     }
 
     private int contentBottom() {
+        return panelTop() + panelH() - FOOTER_H;
+    }
+
+    private int footerTop() {
         return panelTop() + panelH() - FOOTER_H;
     }
 
@@ -165,7 +188,7 @@ public final class AetherConfigScreen extends Screen {
     }
 
     private int moduleY(int index) {
-        return panelTop() + TITLE_H + 4 + index * 24;
+        return panelTop() + HEADER_H + 10 + index * (MODULE_H + MODULE_GAP);
     }
 
     private int moduleW() {
@@ -189,18 +212,15 @@ public final class AetherConfigScreen extends Screen {
     }
 
     private void scrollBy(int delta) {
-        int next = MathHelper.clamp(this.scroll + delta, 0, maxScroll());
-        if (next != this.scroll) {
-            this.scroll = next;
-        }
+        this.scroll = MathHelper.clamp(this.scroll + delta, 0, maxScroll());
     }
 
-    private int arrowUpX() {
-        return contentX() + contentW() - 36;
+    private int arrowX() {
+        return contentX() + contentW() - 38;
     }
 
     private int arrowY() {
-        return panelTop() + 5;
+        return panelTop() + 8;
     }
 
     private int thumbHeight() {
@@ -209,7 +229,7 @@ public final class AetherConfigScreen extends Screen {
         if (page <= 0) {
             return view;
         }
-        return MathHelper.clamp(Math.round(view * (view / (float) page)), 16, view);
+        return MathHelper.clamp(Math.round(view * (view / (float) page)), 18, view);
     }
 
     private int thumbTop() {
@@ -241,7 +261,7 @@ public final class AetherConfigScreen extends Screen {
 
         abstract int height();
 
-        abstract void draw(DrawContext context, int x, int y, int width, boolean hovered);
+        abstract void draw(DrawContext context, int x, int y, int width, boolean hovered, boolean odd);
 
         abstract void click(double mouseX, int x, int y, int width);
 
@@ -249,6 +269,13 @@ public final class AetherConfigScreen extends Screen {
         }
 
         void release() {
+        }
+
+        int rowBackground(boolean hovered, boolean odd) {
+            if (hovered) {
+                return SLOT_HOVER;
+            }
+            return odd ? 0x0EFFFFFF : 0x18FFFFFF;
         }
     }
 
@@ -264,31 +291,29 @@ public final class AetherConfigScreen extends Screen {
 
         @Override
         int height() {
-            return 20;
+            return 24;
         }
 
         @Override
-        void draw(DrawContext context, int x, int y, int width, boolean hovered) {
+        void draw(DrawContext context, int x, int y, int width, boolean hovered, boolean odd) {
             boolean on = this.getter.getAsBoolean();
-            int background = hovered ? 0x33FFFFFF : 0x14FFFFFF;
-            context.fill(x, y, x + width, y + 20, background);
-            if (on) {
-                context.fill(x, y, x + 2, y + 20, module().accent());
-            }
+            int accent = module().accent();
+            context.fill(x, y, x + width, y + 24, rowBackground(hovered, odd));
+            context.fill(x, y, x + 2, y + 24, on ? accent : 0x00000000);
 
-            int switchX = x + width - SWITCH_W - 6;
-            int switchY = y + (20 - SWITCH_H) / 2;
+            int switchX = x + width - SWITCH_W - 9;
+            int switchY = y + (24 - SWITCH_H) / 2;
+            context.fill(switchX - 1, switchY - 1, switchX + SWITCH_W + 1, switchY + SWITCH_H + 1, 0x33FFFFFF);
             context.fill(switchX, switchY, switchX + SWITCH_W, switchY + SWITCH_H,
-                    on ? ON_COLOR : SWITCH_OFF);
-            int knobX = on ? switchX + SWITCH_W - 10 : switchX + 2;
-            context.fill(knobX, switchY + 2, knobX + 8, switchY + SWITCH_H - 2, 0xFFFFFFFF);
+                    on ? accent : TRACK_OFF);
+            int knobX = on ? switchX + SWITCH_W - 12 : switchX + 2;
+            context.fill(knobX, switchY + 2, knobX + 10, switchY + SWITCH_H - 2, KNOB_COLOR);
 
-            int textX = x + 8;
-            int textY = y + 6;
+            int textX = x + 10;
             int color = on ? TEXT_COLOR : MUTED_COLOR;
-            int room = switchX - textX - 4;
+            int room = switchX - textX - 6;
             context.drawTextWithShadow(AetherConfigScreen.this.textRenderer,
-                    fit(this.label, room), textX, textY, color);
+                    fit(this.label, room), textX, y + 8, color);
         }
 
         @Override
@@ -323,31 +348,36 @@ public final class AetherConfigScreen extends Screen {
 
         @Override
         int height() {
-            return 26;
+            return 30;
         }
 
         @Override
-        void draw(DrawContext context, int x, int y, int width, boolean hovered) {
+        void draw(DrawContext context, int x, int y, int width, boolean hovered, boolean odd) {
             float value = value();
             float ratio = this.max > this.min ? (value - this.min) / (this.max - this.min) : 0.0F;
             int accent = module().accent();
 
-            context.fill(x, y, x + width, y + 26, (hovered || this.dragging) ? 0x33FFFFFF : 0x14FFFFFF);
-            context.drawTextWithShadow(AetherConfigScreen.this.textRenderer, this.label, x + 8, y + 4, TEXT_COLOR);
+            context.fill(x, y, x + width, y + 30, rowBackground(hovered || this.dragging, odd));
+            context.fill(x, y, x + 2, y + 30, accent);
+            context.drawTextWithShadow(AetherConfigScreen.this.textRenderer, this.label, x + 10, y + 5, TEXT_COLOR);
 
             Text shown = Text.literal(String.format(Locale.ROOT, "%.2f", value));
+            int shownW = AetherConfigScreen.this.textRenderer.getWidth(shown);
+            context.fill(x + width - shownW - 16, y + 3, x + width - 8, y + 15, 0x2BFFFFFF);
             context.drawTextWithShadow(AetherConfigScreen.this.textRenderer, shown,
-                    x + width - 8 - AetherConfigScreen.this.textRenderer.getWidth(shown), y + 4, accent);
+                    x + width - shownW - 12, y + 5, accent);
 
-            int trackLeft = x + 8;
-            int trackRight = x + width - 8;
-            int trackY = y + 19;
-            context.fill(trackLeft, trackY, trackRight, trackY + 2, 0x40FFFFFF);
-            int knobX = trackLeft + Math.round((trackRight - trackLeft) * ratio);
+            int trackLeft = x + 10;
+            int trackRight = x + width - 10;
+            int trackY = y + 21;
+            context.fill(trackLeft, trackY, trackRight, trackY + 3, 0x33FFFFFF);
+            int span = trackRight - trackLeft;
+            int knobX = trackLeft + Math.round(span * ratio);
             if (knobX > trackLeft) {
-                context.fill(trackLeft, trackY, knobX, trackY + 2, accent);
+                context.fill(trackLeft, trackY, knobX, trackY + 3, accent);
             }
-            context.fill(knobX - 2, trackY - 3, knobX + 2, trackY + 5, 0xFFEDEDED);
+            context.fill(knobX - 2, trackY - 4, knobX + 2, trackY + 7, KNOB_COLOR);
+            context.fill(knobX - 1, trackY - 2, knobX + 1, trackY + 5, accent);
         }
 
         @Override
@@ -361,8 +391,8 @@ public final class AetherConfigScreen extends Screen {
 
         @Override
         void drag(double mouseX, int x, int width) {
-            int trackLeft = x + 8;
-            int trackRight = x + width - 8;
+            int trackLeft = x + 10;
+            int trackRight = x + width - 10;
             int span = trackRight - trackLeft;
             if (span <= 0) {
                 return;
@@ -394,70 +424,92 @@ public final class AetherConfigScreen extends Screen {
         int top = panelTop();
         int right = left + panelW();
         int bottom = top + panelH();
+        int sidebar = sidebarWidth();
 
+        // Soft drop shadow, then the panel.
+        context.fill(left + 3, top + 4, right + 3, bottom + 4, SHADOW_COLOR);
+        context.fill(left + 1, top + 1, right + 2, bottom + 2, SHADOW_COLOR);
         context.fill(left, top, right, bottom, PANEL_COLOR);
         context.fill(left, top, right, top + 1, BORDER_COLOR);
         context.fill(left, bottom - 1, right, bottom, BORDER_COLOR);
         context.fill(left, top, left + 1, bottom, BORDER_COLOR);
         context.fill(right - 1, top, right, bottom, BORDER_COLOR);
+        context.fill(left + 1, top + 1, right - 1, top + 2, 0x14FFFFFF);
 
-        int sidebar = sidebarWidth();
+        // Sidebar.
         context.fill(left + 1, top + 1, left + sidebar, bottom - 1, SIDEBAR_COLOR);
         context.fill(left + sidebar, top + 1, left + sidebar + 1, bottom - 1, BORDER_COLOR);
-        context.fill(left + 1, top + TITLE_H, right - 1, top + TITLE_H + 1, LINE_COLOR);
+        context.fill(left + 1, top + HEADER_H, right - 1, top + HEADER_H + 1, LINE_COLOR);
 
-        // Sidebar: title, module list.
-        context.drawTextWithShadow(this.textRenderer, this.title, left + 9, top + 8, TEXT_COLOR);
+        // Header: name and version.
+        context.drawTextWithShadow(this.textRenderer, this.title, left + 12, top + 10, TEXT_COLOR);
+        if (!this.version.isEmpty()) {
+            Text tag = Text.literal(this.version);
+            context.drawTextWithShadow(this.textRenderer, tag,
+                    left + sidebar - 10 - this.textRenderer.getWidth(tag), top + 11, MUTED_COLOR);
+        }
+
+        // Module list.
         for (int i = 0; i < this.modules.size(); i++) {
             Module module = this.modules.get(i);
             int x = left + 6;
             int y = moduleY(i);
             boolean active = i == this.selected;
-            boolean hovered = mouseX >= x && mouseX < x + moduleW() && mouseY >= y && mouseY < y + 20;
+            boolean hovered = mouseX >= x && mouseX < x + moduleW() && mouseY >= y && mouseY < y + MODULE_H;
             if (active) {
-                context.fill(x, y, x + moduleW(), y + 20, 0xFF2A2A2A);
-                context.fill(x, y, x + 2, y + 20, module.accent());
+                context.fill(x, y, x + moduleW(), y + MODULE_H, SLOT_COLOR);
+                context.fill(x, y, x + 3, y + MODULE_H, module.accent());
             } else if (hovered) {
-                context.fill(x, y, x + moduleW(), y + 20, 0x22FFFFFF);
+                context.fill(x, y, x + moduleW(), y + MODULE_H, SLOT_HOVER);
             }
-            context.fill(x + 9, y + 7, x + 15, y + 13, module.accent());
-            context.drawTextWithShadow(this.textRenderer, fit(module.name(), moduleW() - 24), x + 20, y + 6,
-                    active ? TEXT_COLOR : MUTED_COLOR);
+            context.fill(x + 13, y + 10, x + 19, y + 16, module.accent());
+            context.drawTextWithShadow(this.textRenderer, fit(module.name(), moduleW() - 30), x + 25,
+                    y + 9, active ? TEXT_COLOR : MUTED_COLOR);
         }
 
-        // Content header: module name and the two scroll arrows.
-        context.drawTextWithShadow(this.textRenderer, module().name(), contentX() + 2, top + 8, module().accent());
-        drawArrow(context, arrowUpX(), arrowY(), "^", this.scroll > 0, mouseX, mouseY);
-        drawArrow(context, arrowUpX() + 18, arrowY(), "v", this.scroll < maxScroll(), mouseX, mouseY);
+        // Content header: module name, arrows.
+        context.drawTextWithShadow(this.textRenderer, module().name(), contentX(), top + 10, module().accent());
+        context.fill(contentX(), top + 24, contentX() + contentW() - 44, top + 26, module().accent());
+        drawArrow(context, arrowX(), arrowY(), true, this.scroll > 0, mouseX, mouseY);
+        drawArrow(context, arrowX() + 20, arrowY(), false, this.scroll < maxScroll(), mouseX, mouseY);
 
-        // Content rows, clipped to the page area.
+        // Rows, clipped to the page area.
         int top0 = contentTop();
         int bottom0 = contentBottom();
         int x0 = contentX();
         int w0 = contentW();
         context.enableScissor(x0 - 2, top0 - 2, x0 + w0 + 2, bottom0 + 2);
         int y = top0 - this.scroll;
+        boolean odd = false;
         for (Row row : module().rows()) {
             boolean hovered = mouseX >= x0 && mouseX < x0 + w0 && mouseY >= y && mouseY < y + row.height();
-            row.draw(context, x0, y, w0, hovered);
+            row.draw(context, x0, y, w0, hovered, odd);
             y += row.height() + ROW_GAP;
+            odd = !odd;
         }
         context.disableScissor();
 
         if (maxScroll() > 0) {
-            context.fill(this.contentBarLeft, top0, this.contentBarLeft + 3, bottom0, BAR_TRACK);
-            int thumbTop = thumbTop();
-            context.fill(this.contentBarLeft - 1, thumbTop, this.contentBarLeft + 4,
-                    thumbTop + thumbHeight(), BAR_THUMB);
+            context.fill(this.contentBarLeft, top0, this.contentBarLeft + 4, bottom0, BAR_TRACK);
+            int thumb = thumbTop();
+            context.fill(this.contentBarLeft, thumb, this.contentBarLeft + 4, thumb + thumbHeight(),
+                    module().accent());
         }
+
+        // Footer: a hint on the left, the Done button on the right.
+        int footer = footerTop();
+        context.fill(left + 1, footer, right - 1, footer + 1, LINE_COLOR);
+        Text hint = Text.literal("Tap a row to change it. Drag a slider.");
+        context.drawTextWithShadow(this.textRenderer, fit(hint, contentW() - 4), contentX(), footer + 7,
+                MUTED_COLOR);
 
         this.doneButton.render(context, mouseX, mouseY, delta);
     }
 
     /** Shortens a label that is wider than the room it has. */
     private Text fit(Text text, int maxWidth) {
-        if (this.textRenderer.getWidth(text) <= maxWidth) {
-            return text;
+        if (maxWidth <= 6 || this.textRenderer.getWidth(text) <= maxWidth) {
+            return maxWidth <= 6 ? Text.empty() : text;
         }
         String cut = text.getString();
         while (!cut.isEmpty() && this.textRenderer.getWidth(cut + "..") > maxWidth) {
@@ -466,11 +518,16 @@ public final class AetherConfigScreen extends Screen {
         return Text.literal(cut + "..");
     }
 
-    private void drawArrow(DrawContext context, int x, int y, String glyph, boolean active, int mouseX, int mouseY) {
-        boolean hovered = mouseX >= x && mouseX < x + 16 && mouseY >= y && mouseY < y + 16;
-        context.fill(x, y, x + 16, y + 16, hovered && active ? 0x44FFFFFF : 0x24FFFFFF);
-        context.drawCenteredTextWithShadow(this.textRenderer, Text.literal(glyph), x + 8, y + 4,
-                active ? TEXT_COLOR : 0xFF606060);
+    /** A triangle arrow, drawn from three rectangles. No image is needed. */
+    private void drawArrow(DrawContext context, int x, int y, boolean up, boolean active, int mouseX, int mouseY) {
+        boolean hovered = mouseX >= x && mouseX < x + 18 && mouseY >= y && mouseY < y + 18;
+        context.fill(x, y, x + 18, y + 18, hovered && active ? 0x2EFFFFFF : 0x14FFFFFF);
+        int color = active ? TEXT_COLOR : 0xFF4A5058;
+        for (int i = 0; i < 5; i++) {
+            int half = 5 - i;
+            int lineY = up ? y + 5 + i : y + 12 - i;
+            context.fill(x + 9 - half, lineY, x + 9 + half, lineY + 1, color);
+        }
     }
 
     // ---- input ------------------------------------------------------------
@@ -492,7 +549,7 @@ public final class AetherConfigScreen extends Screen {
         for (int i = 0; i < this.modules.size(); i++) {
             int x = left + 6;
             int y = moduleY(i);
-            if (mouseX >= x && mouseX < x + moduleW() && mouseY >= y && mouseY < y + 20) {
+            if (mouseX >= x && mouseX < x + moduleW() && mouseY >= y && mouseY < y + MODULE_H) {
                 if (i != this.selected) {
                     this.selected = i;
                     this.scroll = 0;
@@ -501,18 +558,18 @@ public final class AetherConfigScreen extends Screen {
             }
         }
 
-        if (mouseY >= arrowY() && mouseY < arrowY() + 16) {
-            if (mouseX >= arrowUpX() && mouseX < arrowUpX() + 16) {
+        if (mouseY >= arrowY() && mouseY < arrowY() + 18) {
+            if (mouseX >= arrowX() && mouseX < arrowX() + 18) {
                 scrollBy(-24);
                 return true;
             }
-            if (mouseX >= arrowUpX() + 18 && mouseX < arrowUpX() + 34) {
+            if (mouseX >= arrowX() + 20 && mouseX < arrowX() + 38) {
                 scrollBy(24);
                 return true;
             }
         }
 
-        if (maxScroll() > 0 && mouseX >= this.contentBarLeft - 3 && mouseX <= this.contentBarLeft + 5
+        if (maxScroll() > 0 && mouseX >= this.contentBarLeft - 4 && mouseX <= this.contentBarLeft + 6
                 && mouseY >= contentTop() && mouseY <= contentBottom()) {
             this.draggingBar = true;
             dragBarTo(mouseY);
@@ -538,14 +595,8 @@ public final class AetherConfigScreen extends Screen {
     @Override
     public boolean mouseDragged(Click click, double offsetX, double offsetY) {
         if (this.draggedRow != null && click.button() == 0) {
-            int y = contentTop() - this.scroll;
-            for (Row row : module().rows()) {
-                if (row == this.draggedRow) {
-                    row.drag(click.x(), contentX(), contentW());
-                    return true;
-                }
-                y += row.height() + ROW_GAP;
-            }
+            this.draggedRow.drag(click.x(), contentX(), contentW());
+            return true;
         }
         if (this.draggingBar && click.button() == 0) {
             dragBarTo(click.y());
