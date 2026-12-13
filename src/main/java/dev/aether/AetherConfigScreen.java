@@ -80,7 +80,10 @@ public final class AetherConfigScreen extends Screen {
                 toggle("noHurtTilt", () -> config.noHurtTilt, v -> config.noHurtTilt = v),
                 toggle("noNausea", () -> config.noNausea, v -> config.noNausea = v),
                 toggle("noSleepOverlay", () -> config.noSleepOverlay, v -> config.noSleepOverlay = v),
-                toggle("noSpyglassOverlay", () -> config.noSpyglassOverlay, v -> config.noSpyglassOverlay = v)
+                toggle("noSpyglassOverlay", () -> config.noSpyglassOverlay, v -> config.noSpyglassOverlay = v),
+                toggle("motionBlur", () -> config.motionBlur, v -> config.motionBlur = v),
+                slider("motionBlurStrength", 0.1F, 0.9F, () -> config.motionBlurStrength,
+                        v -> config.motionBlurStrength = v, null)
         )));
 
         this.modules.add(new Module(Text.translatable("aether.module.crosshair"), 0xFFFF7A7A, List.of(
