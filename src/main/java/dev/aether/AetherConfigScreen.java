@@ -19,7 +19,7 @@ import java.util.function.Consumer;
 public final class AetherConfigScreen extends Screen {
     private static final int WIDTH = 210;
     private static final int ROW = 22;
-    private static final int ROW_COUNT = 19;
+    private static final int ROW_COUNT = 23;
     private static final int LIST_TOP = 28;
     private static final int LIST_BOTTOM = 32;
 
@@ -48,6 +48,10 @@ public final class AetherConfigScreen extends Screen {
         y += ROW;
         addToggle(x, y, "fullbright", config.fullbright, v -> config.fullbright = v);
         y += ROW;
+        addToggle(x, y, "noFog", config.noFog, v -> config.noFog = v);
+        y += ROW;
+        addToggle(x, y, "noShade", config.noShade, v -> config.noShade = v);
+        y += ROW;
         addToggle(x, y, "noFire", config.noFire, v -> config.noFire = v);
         y += ROW;
         addToggle(x, y, "noWaterOverlay", config.noWaterOverlay, v -> config.noWaterOverlay = v);
@@ -59,6 +63,10 @@ public final class AetherConfigScreen extends Screen {
         addToggle(x, y, "noNausea", config.noNausea, v -> config.noNausea = v);
         y += ROW;
         addToggle(x, y, "noBlockParticles", config.noBlockParticles, v -> config.noBlockParticles = v);
+        y += ROW;
+        addToggle(x, y, "noSleepOverlay", config.noSleepOverlay, v -> config.noSleepOverlay = v);
+        y += ROW;
+        addToggle(x, y, "noSpyglassOverlay", config.noSpyglassOverlay, v -> config.noSpyglassOverlay = v);
         y += ROW;
         addToggle(x, y, "crosshairIndicator", config.crosshairIndicator, v -> config.crosshairIndicator = v);
         y += ROW;
