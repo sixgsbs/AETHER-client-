@@ -6,7 +6,12 @@
   "client": [
     "CrosshairIndicatorMixin",
     "FullbrightMixin",
+    "NoBlockParticlesMixin",
     "NoGlowMixin",
+    "NoHurtTiltMixin",
+    "NoNauseaMixin",
+    "NoVignetteMixin",
+    "OverlayTweaksMixin",
     "ShieldFixesMixin",
     "TotemParticlesMixin",
     "TotemsTweaksMixin"
