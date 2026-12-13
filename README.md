@@ -5,8 +5,8 @@ No combat, movement or packet changes: it only changes what your own game draws.
 
 - Minecraft 1.21.11, Fabric Loader 0.20.1, Fabric API 0.141.7+1.21.11, Java 21
 - **Yarn mappings** (`1.21.11+build.6`)
-- No extra config or UI library: Gson (already in Minecraft) plus vanilla `ButtonWidget` / `SliderWidget`
-- No PNG icons or texture atlas: the crosshair indicator is drawn with `DrawContext.fill`
+- No extra config or UI library: Gson (already in Minecraft) plus a screen drawn with `DrawContext`
+- No PNG icons or texture atlas: the crosshair indicator, the menu icons and the switches are drawn with `DrawContext.fill`
 
 ## Features and settings
 
@@ -25,11 +25,11 @@ No combat, movement or packet changes: it only changes what your own game draws.
 | No shade | `noShade` | `false` | Removes the fixed darkening of block faces (top 1.0, sides 0.8 and 0.6, bottom 0.5), so every face has the same brightness. Light levels still apply. Chunks rebuild when you change it. Works with Sodium too: a second hook loads only when Sodium is installed. |
 | Fullbright | `fullbright` | `true` | Clears the finished lightmap texture to white, so every light level reads as full bright. `options.txt` is not touched. Toggle key: `F`. |
 | Crosshair indicator | `crosshairIndicator`, `crosshairTint`, `crosshairBrackets`, `crosshairCritColor`, `crosshairScale` | all `true` except crit | Redy Crosshair look: the crosshair turns red (`#FF0000`) while you aim at an entity you can attack, and four corner brackets frame it (white when there is no target). Critical hits can use blue (`#0080FF`). Every switch works alone. Crosshair size: 0.5 to 2.5, and it changes the crosshair and the brackets. |
-| Shield fixes | `shieldFixes`, `shieldOffsetY`, `shieldOffsetZ` | `true`, `-1.0`, `0.0` | Moves the first-person shield so it covers less of the screen. One unit is 0.1 block. |
-| Totems tweaks | `totemsTweaks`, `totemScale`, `hideTotemParticles` | `true`, `0.6`, `false` | Scales the totem pop animation (vanilla look is `1.0`) and can hide the particle burst. The two switches work alone. |
+| Shield fixes | `shieldFixes`, `shieldOffsetY`, `shieldOffsetZ` | `true`, `-1.0`, `0.0` | Moves the first-person shield so it covers less of the screen. One unit is 0.1 block. Moving an offset slider turns Shield Fixes on. |
+| Totems | `totemScale`, `hideTotemParticles`, `hideTotemPop` | `0.6`, `false`, `false` | Scales the totem that floats up when a totem saves you (vanilla look is `1.0`), hides its particle burst, or hides the floating totem itself. The size always applies; no master switch sits in front of it. |
 
 Keys: **Right Shift** opens the settings screen, **F** toggles Fullbright.
-The settings screen has a dark panel, four group labels (WORLD, SCREEN, CROSSHAIR, HANDS & TOTEMS) and a scroll bar on the right. Drag the bar, use the mouse wheel, or use the **Up** and **Dn** buttons, so every row can be reached on a touch screen. Every value is clamped when it loads.
+The settings screen is a sidebar: five modules on the left (World, Screen, Crosshair, Hands, Totems), each with a colour, and the switches of the picked module on the right. A switch is a small slider that slides to the right when it is on. Drag a value slider to set it. Long pages scroll with the mouse wheel, the thin bar, or the two arrows in the corner, so a touch screen can reach every row. Rows are drawn at an offset and never rebuilt, so scrolling costs no frames. Every value is clamped when it loads.
 
 Config file: `.minecraft/config/aether.json`.
 
@@ -50,7 +50,7 @@ Config file: `.minecraft/config/aether.json`.
 | `FullbrightMixin` | `LightmapTextureManager` | `update(float)` TAIL: clear `glTexture` to white |
 | `CrosshairIndicatorMixin` | `InGameHud` | `renderCrosshair(DrawContext, RenderTickCounter)` TAIL |
 | `ShieldFixesMixin` | `HeldItemRenderer` | `renderFirstPersonItem(...)` after the first `MatrixStack.push()` |
-| `TotemsTweaksMixin` | `InGameOverlayRenderer` | `renderFloatingItem(...)`: redirect `MatrixStack.scale(FFF)` |
+| `TotemsTweaksMixin` | `InGameOverlayRenderer` | `renderFloatingItem(...)`: redirect `MatrixStack.scale(FFF)` for the size, HEAD cancellable for Hide Totem Pop |
 | `TotemParticlesMixin` | `ParticleManager` | `addEmitter(...)` and `addParticle(ParticleEffect, ...)` HEAD, drops `ParticleTypes.TOTEM_OF_UNDYING` |
 
 ## Build
@@ -59,7 +59,7 @@ Config file: `.minecraft/config/aether.json`.
 gradle build
 ```
 
-The jar is `build/libs/aether-1.6.4.jar`. GitHub Actions builds the same jar on every push to `main`.
+The jar is `build/libs/aether-1.7.0.jar`. GitHub Actions builds the same jar on every push to `main`.
 
 ## License
 
