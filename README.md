@@ -18,18 +18,18 @@ No combat, movement or packet changes: it only changes what your own game draws.
 | No vignette | `noVignette` | `false` | Stops the dark corner vignette (and the world-border tint that uses the same layer). |
 | No hurt tilt | `noHurtTilt` | `false` | Stops the camera roll when you take damage. |
 | No nausea | `noNausea` | `false` | Stops the nausea screen warp and the portal overlay warp. |
-| No block particles | `noBlockParticles` | `false` | Stops the block bits that fly out of a breaking block. Saves some work on low-end phones. |
+| No block particles | `noBlockParticles` | `false` | Stops the block bits that fly out of a breaking block, and the dust bits when you hit a block. Saves some work on low-end phones. |
 | No sleep overlay | `noSleepOverlay` | `false` | Stops the black fade while you sleep. The sleep timer still works. |
 | No spyglass overlay | `noSpyglassOverlay` | `false` | Stops the scope tint while you look through a spyglass. The zoom still works. |
 | No fog | `noFog` | `false` | Removes all fog: distance, water, lava, blindness and darkness. Takes effect on the next frame. |
 | No shade | `noShade` | `false` | Removes the fixed darkening of block faces (top 1.0, sides 0.8 and 0.6, bottom 0.5), so every face has the same brightness. Light levels still apply. Chunks rebuild when you change it. Works with Sodium too: a second hook loads only when Sodium is installed. |
 | Fullbright | `fullbright` | `true` | Clears the finished lightmap texture to white, so every light level reads as full bright. `options.txt` is not touched. Toggle key: `F`. |
-| Crosshair indicator | `crosshairIndicator`, `crosshairTint`, `crosshairBrackets`, `crosshairCritColor`, `crosshairScale` | all `true` except crit | Redy Crosshair look: the crosshair turns red (`#FF0000`) and four corner brackets frame it while you aim at an entity you can attack. Critical hits can use blue (`#0080FF`). Size: 0.5 to 2.5. |
+| Crosshair indicator | `crosshairIndicator`, `crosshairTint`, `crosshairBrackets`, `crosshairCritColor`, `crosshairScale` | all `true` except crit | Redy Crosshair look: the crosshair turns red (`#FF0000`) while you aim at an entity you can attack, and four corner brackets frame it (white when there is no target). Critical hits can use blue (`#0080FF`). Every switch works alone. Crosshair size: 0.5 to 2.5, and it changes the crosshair and the brackets. |
 | Shield fixes | `shieldFixes`, `shieldOffsetY`, `shieldOffsetZ` | `true`, `-1.0`, `0.0` | Moves the first-person shield so it covers less of the screen. One unit is 0.1 block. |
-| Totems tweaks | `totemsTweaks`, `totemScale`, `hideTotemParticles` | `true`, `0.6`, `false` | Scales the totem pop animation (vanilla look is `1.0`) and can hide the particle burst. |
+| Totems tweaks | `totemsTweaks`, `totemScale`, `hideTotemParticles` | `true`, `0.6`, `false` | Scales the totem pop animation (vanilla look is `1.0`) and can hide the particle burst. The two switches work alone. |
 
 Keys: **Right Shift** opens the settings screen, **F** toggles Fullbright.
-The settings screen scrolls, so it fits small phone screens. Every value is clamped when it loads.
+The settings screen scrolls with the mouse wheel or with the **Up** and **Dn** buttons, so every row can be reached on a touch screen. Every value is clamped when it loads.
 
 Config file: `.minecraft/config/aether.json`.
 
@@ -42,7 +42,7 @@ Config file: `.minecraft/config/aether.json`.
 | `NoVignetteMixin` | `InGameHud` | `renderVignetteOverlay(...)` HEAD, cancellable |
 | `NoNauseaMixin` | `InGameHud` | `renderPortalOverlay(...)` and `renderNauseaOverlay(...)` HEAD, cancellable |
 | `NoHurtTiltMixin` | `GameRenderer` | `tiltViewWhenHurt(...)` HEAD, cancellable |
-| `NoBlockParticlesMixin` | `ParticleManager` | `addParticle(ParticleEffect, ...)` HEAD, drops `ParticleTypes.BLOCK` |
+| `NoBlockParticlesMixin` | `ParticleManager` | `addParticle(Particle particle)` HEAD, drops `BlockDustParticle`; also drops the `ParticleTypes.BLOCK` effect |
 | `HudTweaksMixin` | `InGameHud` | `renderSleepOverlay(...)` and `renderSpyglassOverlay(...)` HEAD, cancellable |
 | `NoFogMixin` | `FogRenderer` | `getFogBuffer(...)` HEAD, returns the empty fog buffer |
 | `NoShadeMixin` | `BlockModelRenderer` | `BakedQuad.shade()` in `renderQuadsFlat` and `renderQuadsSmooth`, answers `false` |
@@ -51,7 +51,7 @@ Config file: `.minecraft/config/aether.json`.
 | `CrosshairIndicatorMixin` | `InGameHud` | `renderCrosshair(DrawContext, RenderTickCounter)` TAIL |
 | `ShieldFixesMixin` | `HeldItemRenderer` | `renderFirstPersonItem(...)` after the first `MatrixStack.push()` |
 | `TotemsTweaksMixin` | `InGameOverlayRenderer` | `renderFloatingItem(...)`: redirect `MatrixStack.scale(FFF)` |
-| `TotemParticlesMixin` | `ParticleManager` | `addParticle(ParticleEffect, ...)` HEAD, cancellable |
+| `TotemParticlesMixin` | `ParticleManager` | `addEmitter(...)` and `addParticle(ParticleEffect, ...)` HEAD, drops `ParticleTypes.TOTEM_OF_UNDYING` |
 
 ## Build
 
@@ -59,7 +59,7 @@ Config file: `.minecraft/config/aether.json`.
 gradle build
 ```
 
-The jar is `build/libs/aether-1.6.2.jar`. GitHub Actions builds the same jar on every push to `main`.
+The jar is `build/libs/aether-1.6.3.jar`. GitHub Actions builds the same jar on every push to `main`.
 
 ## License
 
