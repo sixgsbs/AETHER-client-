@@ -22,7 +22,7 @@ No combat, movement or packet changes: it only changes what your own game draws.
 | No sleep overlay | `noSleepOverlay` | `false` | Stops the black fade while you sleep. The sleep timer still works. |
 | No spyglass overlay | `noSpyglassOverlay` | `false` | Stops the scope tint while you look through a spyglass. The zoom still works. |
 | No fog | `noFog` | `false` | Removes all fog: distance, water, lava, blindness and darkness. Takes effect on the next frame. |
-| No shade | `noShade` | `false` | Removes the fixed darkening of block faces (top 1.0, sides 0.8 and 0.6, bottom 0.5), so every face has the same brightness. Light levels still apply. Chunks rebuild when you change it. Sodium draws chunks with its own code, so this option does nothing with Sodium. |
+| No shade | `noShade` | `false` | Removes the fixed darkening of block faces (top 1.0, sides 0.8 and 0.6, bottom 0.5), so every face has the same brightness. Light levels still apply. Chunks rebuild when you change it. Works with Sodium too: a second hook loads only when Sodium is installed. |
 | Fullbright | `fullbright` | `true` | Clears the finished lightmap texture to white, so every light level reads as full bright. `options.txt` is not touched. Toggle key: `F`. |
 | Crosshair indicator | `crosshairIndicator`, `crosshairTint`, `crosshairBrackets`, `crosshairCritColor`, `crosshairScale` | all `true` except crit | Redy Crosshair look: the crosshair turns red (`#FF0000`) and four corner brackets frame it while you aim at an entity you can attack. Critical hits can use blue (`#0080FF`). Size: 0.5 to 2.5. |
 | Shield fixes | `shieldFixes`, `shieldOffsetY`, `shieldOffsetZ` | `true`, `-1.0`, `0.0` | Moves the first-person shield so it covers less of the screen. One unit is 0.1 block. |
@@ -46,6 +46,7 @@ Config file: `.minecraft/config/aether.json`.
 | `HudTweaksMixin` | `InGameHud` | `renderSleepOverlay(...)` and `renderSpyglassOverlay(...)` HEAD, cancellable |
 | `NoFogMixin` | `FogRenderer` | `getFogBuffer(...)` HEAD, returns the empty fog buffer |
 | `NoShadeMixin` | `BlockModelRenderer` | `BakedQuad.shade()` in `renderQuadsFlat` and `renderQuadsSmooth`, answers `false` |
+| `SodiumShadeMixin` | Sodium `LevelSlice` (optional) | `getBrightness` HEAD, returns `1.0` |
 | `FullbrightMixin` | `LightmapTextureManager` | `update(float)` TAIL: clear `glTexture` to white |
 | `CrosshairIndicatorMixin` | `InGameHud` | `renderCrosshair(DrawContext, RenderTickCounter)` TAIL |
 | `ShieldFixesMixin` | `HeldItemRenderer` | `renderFirstPersonItem(...)` after the first `MatrixStack.push()` |
@@ -58,7 +59,7 @@ Config file: `.minecraft/config/aether.json`.
 gradle build
 ```
 
-The jar is `build/libs/aether-1.6.1.jar`. GitHub Actions builds the same jar on every push to `main`.
+The jar is `build/libs/aether-1.6.2.jar`. GitHub Actions builds the same jar on every push to `main`.
 
 ## License
 
