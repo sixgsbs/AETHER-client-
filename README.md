@@ -17,19 +17,20 @@ No combat, movement or packet changes: it only changes what your own game draws.
 | No water overlay | `noWaterOverlay` | `false` | Stops the underwater tint from drawing. |
 | No vignette | `noVignette` | `false` | Stops the dark corner vignette (and the world-border tint that uses the same layer). |
 | No hurt tilt | `noHurtTilt` | `false` | Stops the camera roll when you take damage. |
-| No nausea | `noNausea` | `false` | Stops the nausea screen warp and the portal overlay warp. |
+| No nausea | `noNausea` | `false` | Stops the nausea overlay and its warp, and the portal overlay warp. |
 | No block particles | `noBlockParticles` | `false` | Stops the block bits that fly out of a breaking block, and the dust bits when you hit a block. Saves some work on low-end phones. |
 | No sleep overlay | `noSleepOverlay` | `false` | Stops the black fade while you sleep. The sleep timer still works. |
 | No spyglass overlay | `noSpyglassOverlay` | `false` | Stops the scope tint while you look through a spyglass. The zoom still works. |
 | No fog | `noFog` | `false` | Removes all fog: distance, water, lava, blindness and darkness. Takes effect on the next frame. |
 | No shade | `noShade` | `false` | Removes the fixed darkening of block faces (top 1.0, sides 0.8 and 0.6, bottom 0.5), so every face has the same brightness. Light levels still apply. It is hooked in three places: the flat and smooth block renderer paths, the client world brightness that every face asks, and Sodium's world slice. Chunks rebuild when you change it, so the change shows at once. |
-| Motion blur | `motionBlur`, `motionBlurStrength` | `false`, `0.5` | Keeps the last finished world frame in a texture of its own and draws it over the new frame at a low alpha, so fast turns leave a soft trail. The copy is GPU to GPU. No shader pack and no server work. Strength: 0.1 to 0.9. |
+| Motion blur | `motionBlur`, `motionBlurStrength` | `false`, `0.5` | Keeps the last finished world frame in a texture of its own and draws it over the new frame at a low alpha, so fast turns leave a soft trail. The copy is GPU to GPU. No shader pack and no server work. Strength: 0.1 to 0.9. If a device driver refuses the copy, the feature turns itself off with one log line. |
 | Fullbright | `fullbright` | `true` | Clears the finished lightmap texture to white, so every light level reads as full bright. `options.txt` is not touched. Toggle key: `F`. |
 | Crosshair indicator | `crosshairIndicator`, `crosshairTint`, `crosshairBrackets`, `crosshairCritColor`, `crosshairScale` | all `true` except crit | Redy Crosshair look: the crosshair turns red (`#FF0000`) while you aim at an entity you can attack, and four corner brackets frame it (white when there is no target). Critical hits can use blue (`#0080FF`). Every switch works alone. Crosshair size: 0.5 to 2.5, and it changes the crosshair and the brackets. |
 | Shield fixes | `shieldFixes`, `shieldOffsetY`, `shieldOffsetZ` | `true`, `-1.0`, `0.0` | Moves the first-person shield so it covers less of the screen. One unit is 0.1 block. Moving an offset slider turns Shield Fixes on. |
 | Totems | `totemScale`, `hideTotemParticles`, `hideTotemPop` | `0.6`, `false`, `false` | Scales the totem that floats up when a totem saves you (vanilla look is `1.0`), hides its particle burst, or hides the floating totem itself. The size always applies; no master switch sits in front of it. |
 
 Keys: **Right Shift** opens the settings screen, **F** toggles Fullbright.
+On a phone, tap **AETHER Settings** in the pause menu. No keyboard is needed. The button sits at the bottom left corner of the pause menu.
 The settings screen is a sidebar: five modules on the left (World, Screen, Crosshair, Hands, Totems), each with a colour, and the switches of the picked module on the right. A switch is a small slider that slides to the right when it is on. Drag a value slider to set it. Long pages scroll with the mouse wheel, the thin bar, or the two arrows in the corner, so a touch screen can reach every row. Rows are drawn at an offset and never rebuilt, so scrolling costs no frames. Every value is clamped when it loads.
 
 Config file: `.minecraft/config/aether.json`.
@@ -61,7 +62,7 @@ Config file: `.minecraft/config/aether.json`.
 gradle build
 ```
 
-The jar is `build/libs/aether-1.8.0.jar`. GitHub Actions builds the same jar on every push to `main`.
+The jar is `build/libs/aether-1.8.1.jar`. GitHub Actions builds the same jar on every push to `main`.
 
 ## License
 
