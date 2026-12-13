@@ -19,15 +19,20 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Crosshair indicator, drawn in the Redy Crosshair style: the vanilla crosshair turns red while you
- * aim at an entity you can attack, and four small corner brackets frame it. A critical hit can use a
- * separate blue color. The brackets follow the 15x15 sprite used by Redy Crosshair (two-pixel arms),
- * drawn here with DrawContext.fill so the mod needs no texture.
+ * Crosshair indicator in the Redy Crosshair style: the vanilla crosshair turns red while you aim
+ * at an entity you can attack, and four small corner brackets frame it. A critical hit can use a
+ * separate blue color. Every part is drawn with DrawContext, so the mod needs no texture.
+ *
+ * Each switch works on its own:
+ * - crosshairTint paints the crosshair.
+ * - crosshairBrackets draws the corner brackets (white when no target).
+ * - crosshairScale changes the size of both.
  */
 @Mixin(InGameHud.class)
 public abstract class CrosshairIndicatorMixin {
     private static final int AETHER_TARGET_COLOR = 0xFFFF0000;
     private static final int AETHER_CRIT_COLOR = 0xFF0080FF;
+    private static final int AETHER_PLAIN_COLOR = 0xFFFFFFFF;
 
     @Redirect(
             method = "renderCrosshair",
@@ -40,13 +45,18 @@ public abstract class CrosshairIndicatorMixin {
     private void aether$tintCrosshair(DrawContext context, RenderPipeline pipeline, Identifier texture,
                                       int x, int y, int width, int height) {
         AetherConfig config = AetherConfig.get();
+        float factor = MathHelper.clamp(config.crosshairScale, 0.5F, 2.5F);
+        int size = Math.max(3, Math.round(width * factor));
+        int drawX = x + (width - size) / 2;
+        int drawY = y + (height - size) / 2;
+
         int color = aether$indicatorColor(config);
         if (color == 0 || !config.crosshairTint) {
-            context.drawGuiTexture(pipeline, texture, x, y, width, height);
+            context.drawGuiTexture(pipeline, texture, drawX, drawY, size, size);
             return;
         }
         // The CROSSHAIR pipeline inverts colors, so a solid tint needs the normal GUI pipeline.
-        context.drawGuiTexture(RenderPipelines.GUI_TEXTURED, texture, x, y, width, height, color);
+        context.drawGuiTexture(RenderPipelines.GUI_TEXTURED, texture, drawX, drawY, size, size, color);
     }
 
     @Inject(method = "renderCrosshair", at = @At("TAIL"))
@@ -56,36 +66,44 @@ public abstract class CrosshairIndicatorMixin {
         if (!config.crosshairBrackets) {
             return;
         }
-        int color = aether$indicatorColor(config);
-        if (color == 0) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client.player == null || client.options.hudHidden
+                || !client.options.getPerspective().isFirstPerson()
+                || client.player.isSpectator()) {
             return;
         }
 
-        MinecraftClient client = MinecraftClient.getInstance();
+        int color = aether$indicatorColor(config);
+        if (color == 0) {
+            // Brackets are a switch of their own, so show them white without a target.
+            color = AETHER_PLAIN_COLOR;
+        }
+
         int centerX = client.getWindow().getScaledWidth() / 2;
         int centerY = client.getWindow().getScaledHeight() / 2;
 
-        // Same 15x15 layout as Redy Crosshair's sprite: arms reach 3 px out, 2 px wide, 1 px thick.
-        int unit = Math.max(1, Math.round(MathHelper.clamp(config.crosshairScale, 0.5F, 2.5F)));
-        int left = centerX - 3 * unit;
-        int right = centerX + 3 * unit;
-        int top = centerY - 3 * unit;
-        int bottom = centerY + 3 * unit;
-        int two = 2 * unit;
-        int one = unit;
+        float factor = MathHelper.clamp(config.crosshairScale, 0.5F, 2.5F);
+        int half = Math.max(3, Math.round(7.0F * factor));
+        int arm = Math.max(2, Math.round(3.0F * factor));
+        int thick = Math.max(1, Math.round(factor));
+
+        int left = centerX - half - arm;
+        int right = centerX + half + arm;
+        int top = centerY - half - arm;
+        int bottom = centerY + half + arm;
 
         // Top-left
-        context.fill(left, top, left + two, top + one, color);
-        context.fill(left, top + one, left + one, top + two, color);
+        context.fill(left, top, left + arm, top + thick, color);
+        context.fill(left, top, left + thick, top + arm, color);
         // Top-right
-        context.fill(right - two, top, right, top + one, color);
-        context.fill(right - one, top + one, right, top + two, color);
+        context.fill(right - arm, top, right, top + thick, color);
+        context.fill(right - thick, top, right, top + arm, color);
         // Bottom-left
-        context.fill(left, bottom - two, left + one, bottom - one, color);
-        context.fill(left, bottom - one, left + two, bottom, color);
+        context.fill(left, bottom - thick, left + arm, bottom, color);
+        context.fill(left, bottom - arm, left + thick, bottom, color);
         // Bottom-right
-        context.fill(right - one, bottom - two, right, bottom - one, color);
-        context.fill(right - two, bottom - one, right, bottom, color);
+        context.fill(right - arm, bottom - thick, right, bottom, color);
+        context.fill(right - thick, bottom - arm, right, bottom, color);
     }
 
     /**
