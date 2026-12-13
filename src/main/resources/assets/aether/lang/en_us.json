@@ -1,0 +1,16 @@
+{
+  "category.aether": "AETHER",
+  "key.aether.menu": "Open AETHER settings",
+  "key.aether.fullbright": "Toggle Fullbright",
+  "aether.screen.title": "AETHER Settings",
+  "aether.on": "ON",
+  "aether.off": "OFF",
+  "aether.option.noGlow": "NoGlow",
+  "aether.option.fullbright": "Fullbright",
+  "aether.option.crosshairIndicator": "Crosshair Indicator",
+  "aether.option.shieldFixes": "Shield Fixes",
+  "aether.option.shieldOffsetY": "Shield Offset Y",
+  "aether.option.totemsTweaks": "Totems Tweaks",
+  "aether.option.totemScale": "Totem Scale",
+  "aether.option.hideTotemParticles": "Hide Totem Particles"
+}
