@@ -34,6 +34,10 @@ public final class AetherConfig {
     public boolean noHurtTilt = false;
     public boolean noNausea = false;
     public boolean noBlockParticles = false;
+    public boolean noSleepOverlay = false;
+    public boolean noSpyglassOverlay = false;
+    public boolean noFog = false;
+    public boolean noShade = false;
     public boolean crosshairIndicator = true;
     public boolean crosshairTint = true;
     public boolean crosshairBrackets = true;

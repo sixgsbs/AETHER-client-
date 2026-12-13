@@ -19,10 +19,12 @@ public final class AetherClient implements ClientModInitializer {
 
     private static KeyBinding menuKey;
     private static KeyBinding fullbrightKey;
+    private static boolean lastNoShade;
 
     @Override
     public void onInitializeClient() {
         AetherConfig.load();
+        lastNoShade = AetherConfig.get().noShade;
 
         menuKey = KeyBindingHelper.registerKeyBinding(
                 new KeyBinding("key.aether.menu", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, CATEGORY));
@@ -33,6 +35,15 @@ public final class AetherClient implements ClientModInitializer {
     }
 
     private static void onTick(MinecraftClient client) {
+        AetherConfig config = AetherConfig.get();
+        if (config.noShade != lastNoShade) {
+            lastNoShade = config.noShade;
+            // Block shading is baked into chunk meshes, so ask for a rebuild.
+            if (client.world != null && client.worldRenderer != null) {
+                client.worldRenderer.scheduleTerrainUpdate();
+            }
+        }
+
         while (menuKey.wasPressed()) {
             // Screen safety: only open a screen while a world and a connection exist.
             if (client.world != null && client.getNetworkHandler() != null && client.currentScreen == null) {
@@ -41,7 +52,6 @@ public final class AetherClient implements ClientModInitializer {
         }
 
         while (fullbrightKey.wasPressed()) {
-            AetherConfig config = AetherConfig.get();
             config.fullbright = !config.fullbright;
             config.save();
             if (client.player != null) {
