@@ -33,7 +33,7 @@
   "aether.option.shieldFixes": "Shield Fixes",
   "aether.option.shieldOffsetY": "Shield Offset Y",
   "aether.option.shieldOffsetZ": "Shield Offset Z",
-  "aether.option.totemScale": "Totem Pop Size",
+  "aether.option.totemScale": "Totem Size",
   "aether.option.hideTotemParticles": "Hide Totem Particles",
   "aether.option.hideTotemPop": "Hide Totem Pop"
 }

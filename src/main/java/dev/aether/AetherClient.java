@@ -52,22 +52,25 @@ public final class AetherClient implements ClientModInitializer {
     }
 
     /**
-     * Vanilla rebuilds its own chunk meshes here. Sodium keeps a separate chunk renderer,
-     * so ask it as well. The call is reflective: Sodium may be absent.
+     * A full rebuild of the chunk meshes. The shade factor is baked into each chunk mesh,
+     * so a small "schedule an update" call is not enough: the stored meshes keep their old
+     * shading until they are built again. WorldRenderer.reload() rebuilds all of them, the
+     * same way F3+A does. Sodium keeps a separate chunk renderer, so ask it as well. The
+     * Sodium call is reflective: Sodium may be absent.
      */
     private static void rebuildChunks(MinecraftClient client) {
         if (client.worldRenderer != null) {
-            client.worldRenderer.scheduleTerrainUpdate();
+            client.worldRenderer.reload();
         }
         try {
             Class<?> sodiumRenderer =
                     Class.forName("net.caffeinemc.mods.sodium.client.render.SodiumWorldRenderer");
             Object instance = sodiumRenderer.getMethod("instanceNullable").invoke(null);
             if (instance != null) {
-                sodiumRenderer.getMethod("scheduleTerrainUpdate").invoke(instance);
+                sodiumRenderer.getMethod("reload").invoke(instance);
             }
         } catch (ReflectiveOperationException | LinkageError ignored) {
-            // Sodium is not installed, or its class names changed. The vanilla update is enough.
+            // Sodium is not installed, or its class names changed. The vanilla rebuild is enough.
         }
     }
 
@@ -75,7 +78,7 @@ public final class AetherClient implements ClientModInitializer {
         AetherConfig config = AetherConfig.get();
         if (config.noShade != lastNoShade) {
             lastNoShade = config.noShade;
-            // Block shading is baked into chunk meshes, so ask for a rebuild.
+            // Block shading is baked into chunk meshes, so rebuild all of them.
             if (client.world != null) {
                 rebuildChunks(client);
             }
