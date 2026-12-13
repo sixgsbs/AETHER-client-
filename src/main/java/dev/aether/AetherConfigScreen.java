@@ -14,7 +14,8 @@ import java.util.function.Consumer;
 
 /**
  * Vanilla-widget settings screen. No images, no external UI library.
- * Every feature has a row here. The list scrolls, so it fits on small phone screens.
+ * Every feature has a row here. The list fits small phone screens: it scrolls with the mouse
+ * wheel or with the Up/Down buttons, so touch screens can reach the last row too.
  */
 public final class AetherConfigScreen extends Screen {
     private static final int WIDTH = 210;
@@ -25,6 +26,7 @@ public final class AetherConfigScreen extends Screen {
 
     private final Screen parent;
     private final List<ClickableWidget> rows = new ArrayList<>();
+    private final List<ClickableWidget> bottomRows = new ArrayList<>();
     private ButtonWidget doneButton;
     private int scroll;
 
@@ -36,6 +38,7 @@ public final class AetherConfigScreen extends Screen {
     @Override
     protected void init() {
         this.rows.clear();
+        this.bottomRows.clear();
         AetherConfig config = AetherConfig.get();
         int viewHeight = Math.max(1, this.height - LIST_TOP - LIST_BOTTOM);
         int maxScroll = Math.max(0, contentHeight() - viewHeight);
@@ -90,13 +93,38 @@ public final class AetherConfigScreen extends Screen {
         y += ROW;
         addToggle(x, y, "hideTotemParticles", config.hideTotemParticles, v -> config.hideTotemParticles = v);
 
+        // Bottom bar: Done, plus Up/Down so a touch screen can scroll the list.
+        int buttonY = this.height - 26;
+        int doneWidth = WIDTH - 52;
         this.doneButton = ButtonWidget.builder(Text.translatable("gui.done"), b -> this.close())
-                .dimensions(x, this.height - 26, WIDTH, 20).build();
+                .dimensions(x, buttonY, doneWidth, 20).build();
+        ButtonWidget up = ButtonWidget.builder(Text.literal("Up"), b -> scrollBy(-3 * ROW))
+                .dimensions(x + doneWidth + 2, buttonY, 24, 20).build();
+        ButtonWidget down = ButtonWidget.builder(Text.literal("Dn"), b -> scrollBy(3 * ROW))
+                .dimensions(x + doneWidth + 28, buttonY, 24, 20).build();
+        up.active = this.scroll > 0;
+        down.active = this.scroll < maxScroll;
+
         this.addDrawableChild(this.doneButton);
+        this.addDrawableChild(up);
+        this.addDrawableChild(down);
+        this.bottomRows.add(this.doneButton);
+        this.bottomRows.add(up);
+        this.bottomRows.add(down);
     }
 
     private static int contentHeight() {
         return ROW_COUNT * ROW + 4;
+    }
+
+    private void scrollBy(int delta) {
+        int viewHeight = Math.max(1, this.height - LIST_TOP - LIST_BOTTOM);
+        int maxScroll = Math.max(0, contentHeight() - viewHeight);
+        int next = MathHelper.clamp(this.scroll + delta, 0, maxScroll);
+        if (next != this.scroll) {
+            this.scroll = next;
+            this.clearAndInit();
+        }
     }
 
     private void addToggle(int x, int y, String key, boolean initial, Consumer<Boolean> setter) {
@@ -138,8 +166,8 @@ public final class AetherConfigScreen extends Screen {
         }
         context.disableScissor();
 
-        if (this.doneButton != null) {
-            this.doneButton.render(context, mouseX, mouseY, delta);
+        for (ClickableWidget row : this.bottomRows) {
+            row.render(context, mouseX, mouseY, delta);
         }
     }
 
