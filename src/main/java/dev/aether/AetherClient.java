@@ -34,13 +34,33 @@ public final class AetherClient implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(AetherClient::onTick);
     }
 
+    /**
+     * Vanilla rebuilds its own chunk meshes here. Sodium keeps a separate chunk renderer,
+     * so ask it as well. The call is reflective: Sodium may be absent.
+     */
+    private static void rebuildChunks(MinecraftClient client) {
+        if (client.worldRenderer != null) {
+            client.worldRenderer.scheduleTerrainUpdate();
+        }
+        try {
+            Class<?> sodiumRenderer =
+                    Class.forName("net.caffeinemc.mods.sodium.client.render.SodiumWorldRenderer");
+            Object instance = sodiumRenderer.getMethod("instanceNullable").invoke(null);
+            if (instance != null) {
+                sodiumRenderer.getMethod("scheduleTerrainUpdate").invoke(instance);
+            }
+        } catch (ReflectiveOperationException | LinkageError ignored) {
+            // Sodium is not installed, or its class names changed. The vanilla update is enough.
+        }
+    }
+
     private static void onTick(MinecraftClient client) {
         AetherConfig config = AetherConfig.get();
         if (config.noShade != lastNoShade) {
             lastNoShade = config.noShade;
             // Block shading is baked into chunk meshes, so ask for a rebuild.
-            if (client.world != null && client.worldRenderer != null) {
-                client.worldRenderer.scheduleTerrainUpdate();
+            if (client.world != null) {
+                rebuildChunks(client);
             }
         }
 
