@@ -29,7 +29,7 @@ No combat, movement or packet changes: it only changes what your own game draws.
 | Totems tweaks | `totemsTweaks`, `totemScale`, `hideTotemParticles` | `true`, `0.6`, `false` | Scales the totem pop animation (vanilla look is `1.0`) and can hide the particle burst. The two switches work alone. |
 
 Keys: **Right Shift** opens the settings screen, **F** toggles Fullbright.
-The settings screen scrolls with the mouse wheel or with the **Up** and **Dn** buttons, so every row can be reached on a touch screen. Every value is clamped when it loads.
+The settings screen has a dark panel, four group labels (WORLD, SCREEN, CROSSHAIR, HANDS & TOTEMS) and a scroll bar on the right. Drag the bar, use the mouse wheel, or use the **Up** and **Dn** buttons, so every row can be reached on a touch screen. Every value is clamped when it loads.
 
 Config file: `.minecraft/config/aether.json`.
 
@@ -59,7 +59,7 @@ Config file: `.minecraft/config/aether.json`.
 gradle build
 ```
 
-The jar is `build/libs/aether-1.6.3.jar`. GitHub Actions builds the same jar on every push to `main`.
+The jar is `build/libs/aether-1.6.4.jar`. GitHub Actions builds the same jar on every push to `main`.
 
 ## License
 
