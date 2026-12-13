@@ -1,0 +1,17 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "dev.aether.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "CrosshairIndicatorMixin",
+    "FullbrightMixin",
+    "NoGlowMixin",
+    "ShieldFixesMixin",
+    "TotemParticlesMixin",
+    "TotemsTweaksMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

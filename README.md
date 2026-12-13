@@ -1,40 +1,44 @@
-# Aether Utility
+# AETHER
 
-A lightweight, client-side Fabric mod for **Minecraft 1.21.11**.
+Small, client-side only Minecraft **1.21.11** Fabric mod for low-RAM Android devices.
+No combat, movement or packet changes: it only changes what your own game draws.
 
-## Design goals
+- Minecraft 1.21.11, Fabric Loader 0.20.1, Fabric API 0.141.7+1.21.11, Java 21
+- **Yarn mappings** (`1.21.11+build.6`), so all mixin targets use Yarn names
+- No extra config or UI library: Gson (already in Minecraft) plus vanilla `ButtonWidget` / `SliderWidget`
+- No PNG icons or texture atlas: the crosshair indicator is drawn with `DrawContext.fill`
 
-- One small mod instead of several separate utility mods.
-- No required Fabric API, Mod Menu, Cloth Config, or other third-party runtime mod.
-- Java 21 and Fabric Loader only.
-- Settings stored in `.minecraft/config/aether-utility.properties`.
-- Features are independently configurable.
+## Features
 
-## Planned feature set
+| Feature | Config name | Default | What it does |
+|---|---|---|---|
+| NoGlow | `noGlow` | `true` | Stops glow outlines from drawing (`MinecraftClient.hasOutline`). |
+| Fullbright | `fullbright` | `true` | Hands the lightmap a gamma of `1.0` in memory. `options.txt` is not touched. Toggle key: `F`. |
+| Crosshair indicator | `crosshairIndicator` | `true` | Four small ticks around the crosshair when you aim at a living entity. Green when the attack is charged. No objects per frame. |
+| Shield fixes | `shieldFixes`, `shieldOffsetY` | `true`, `0.0` | Moves the first-person shield so it covers less of the screen. |
+| Totems tweaks | `totemsTweaks`, `totemScale`, `hideTotemParticles` | `true`, `1.0`, `false` | Scales the totem pop animation and can hide the particle burst. |
 
-| Feature | Status | Intended behavior |
+Keys: **Right Shift** opens the settings screen, **F** toggles Fullbright.
+The settings screen never opens from `Screen.removed()`, and never while `world` or
+`networkHandler` is null.
+
+Config file: `.minecraft/config/aether.json`.
+
+## Mixins
+
+| Class | Target | Hook |
 |---|---|---|
-| NoGlow | First implementation | Hides entity glowing outlines; press **N** to toggle |
-| Optimized Fullbright | Planned | Optional fullbright rendering mode; must be profiled before claiming performance gains |
-| Shield Fixes | Planned | Correct blocking display timing and missing shield feedback sounds |
-| Totem Tweaks | Planned | Configurable pop size, duration, rotation, and equip animation |
-| Hurt-Cam Control | Planned | Adjustable camera shake strength |
-| Crosshair Indicator / RedyCrosshair | **Removed** | Not included in this project |
+| `NoGlowMixin` | `MinecraftClient` | `hasOutline(Entity)` HEAD, cancellable |
+| `FullbrightMixin` | `LightmapTextureManager` | `update(float)`: redirect the gamma `SimpleOption.getValue()` |
+| `CrosshairIndicatorMixin` | `InGameHud` | `renderCrosshair(DrawContext, RenderTickCounter)` TAIL |
+| `ShieldFixesMixin` | `HeldItemRenderer` | `renderFirstPersonItem(...)` after the first `MatrixStack.push()` |
+| `TotemsTweaksMixin` | `InGameOverlayRenderer` | `renderFloatingItem(...)`: redirect `MatrixStack.scale(FFF)` |
+| `TotemParticlesMixin` | `ParticleManager` | `addParticle(ParticleEffect, ...)` HEAD, cancellable |
 
 ## Build
 
-Requires JDK 21 and Gradle 8.14+.
-
-```sh
+```bash
 gradle build
 ```
 
-The remapped mod jar is produced in `build/libs/`.
-
-## Current implementation notes
-
-The initial implementation includes the config file and NoGlow mixin. The other settings are stored as groundwork only; they are **not active yet**. They will be implemented one at a time and checked against Minecraft 1.21.11 before being marked complete.
-
-## License
-
-This project is an independent implementation. It does not bundle code or assets from the referenced mods.
+The jar is `build/libs/aether-1.0.0.jar`. GitHub Actions builds the same jar on every push to `main`.

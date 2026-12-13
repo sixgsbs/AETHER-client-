@@ -1,4 +1,4 @@
-name: Build Aether Utility
+name: Build AETHER
 
 on:
   push:
@@ -30,6 +30,6 @@ jobs:
       - name: Upload mod jar
         uses: actions/upload-artifact@v4
         with:
-          name: aether-utility
+          name: aether
           path: build/libs/*.jar
           if-no-files-found: error
