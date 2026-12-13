@@ -6,10 +6,13 @@
   "client": [
     "CrosshairIndicatorMixin",
     "FullbrightMixin",
+    "HudTweaksMixin",
     "NoBlockParticlesMixin",
+    "NoFogMixin",
     "NoGlowMixin",
     "NoHurtTiltMixin",
     "NoNauseaMixin",
+    "NoShadeMixin",
     "NoVignetteMixin",
     "OverlayTweaksMixin",
     "ShieldFixesMixin",
