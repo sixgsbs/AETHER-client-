@@ -24,7 +24,7 @@ public final class AetherConfig {
     private static AetherConfig instance = new AetherConfig();
 
     /** Bumped when a default changes, so old config files get the new useful values. */
-    public int version = 2;
+    public int version = 3;
 
     public boolean noGlow = true;
     public boolean fullbright = true;
@@ -46,9 +46,11 @@ public final class AetherConfig {
     public boolean shieldFixes = true;
     public float shieldOffsetY = -1.0F;
     public float shieldOffsetZ = 0.0F;
+    /** Kept so old files still load. The totem size no longer depends on a master switch. */
     public boolean totemsTweaks = true;
     public float totemScale = 0.6F;
     public boolean hideTotemParticles = false;
+    public boolean hideTotemPop = false;
 
     private AetherConfig() {
     }
@@ -67,6 +69,12 @@ public final class AetherConfig {
                         read.shieldOffsetY = -1.0F;
                         read.totemScale = 0.6F;
                         read.version = 2;
+                    }
+                    if (read.version < 3) {
+                        // An old file could hold "totemsTweaks": false, which quietly turned off
+                        // the totem size. Give those files a working totem size.
+                        read.totemsTweaks = true;
+                        read.version = 3;
                     }
                     instance = read;
                 }
