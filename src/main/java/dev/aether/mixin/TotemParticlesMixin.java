@@ -12,6 +12,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
  * Drops the totem pop particle burst on the client only. The totem still works.
+ * addParticle is @Nullable in 1.21.11 and already returns null when no factory exists,
+ * so returning null here is safe for callers.
  */
 @Mixin(ParticleManager.class)
 public abstract class TotemParticlesMixin {
@@ -24,7 +26,10 @@ public abstract class TotemParticlesMixin {
                                            double velocityX, double velocityY, double velocityZ,
                                            CallbackInfoReturnable<Particle> cir) {
         AetherConfig config = AetherConfig.get();
-        if (config.totemsTweaks && config.hideTotemParticles && parameters == ParticleTypes.TOTEM_OF_UNDYING) {
+        if (!config.totemsTweaks || !config.hideTotemParticles) {
+            return;
+        }
+        if (parameters.getType() == ParticleTypes.TOTEM_OF_UNDYING) {
             cir.setReturnValue(null);
         }
     }
