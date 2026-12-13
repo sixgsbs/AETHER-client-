@@ -13,6 +13,7 @@
     "NoHurtTiltMixin",
     "NoNauseaMixin",
     "NoShadeMixin",
+    "NoShadeWorldMixin",
     "NoVignetteMixin",
     "OverlayTweaksMixin",
     "ShieldFixesMixin",
